@@ -27,8 +27,7 @@ export default function ResultContent() {
             return;
         }
         if (!sessionId) {
-            setError("Missing session ID.");
-            setLoading(false);
+            // Missing session is derived during render below (no setState in effect)
             return;
         }
 
@@ -56,7 +55,9 @@ export default function ResultContent() {
         );
     }
 
-    if (loading) {
+    const missingSession = isAuthenticated && !authLoading && !sessionId;
+
+    if (loading && !missingSession) {
         return (
             <div className="min-h-screen bg-[#fdfdfe] flex items-center justify-center">
                 <div className="text-center">
@@ -67,14 +68,14 @@ export default function ResultContent() {
         );
     }
 
-    if (error || !result) {
+    if (missingSession || error || !result) {
         return (
             <div className="min-h-screen bg-[#fdfdfe]">
                 <Navbar />
                 <main className="pt-32 pb-24">
                     <div className="container mx-auto px-6 lg:px-24 max-w-xl text-center">
                         <div className="bg-white rounded-[2.5rem] border border-slate-100 p-12">
-                            <p className="text-red-600 font-medium mb-6">{error || "Result not found"}</p>
+                            <p className="text-red-600 font-medium mb-6">{missingSession ? "Missing session ID." : (error || "Result not found")}</p>
                             <Link
                                 href="/jobs"
                                 className="inline-flex items-center gap-2 px-8 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700"

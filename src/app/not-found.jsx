@@ -30,7 +30,7 @@ export default function NotFound() {
                     Page not found
                 </h1>
                 <p className="text-slate-500 text-base sm:text-lg leading-relaxed mb-8 max-w-sm mx-auto">
-                    The page you're looking for doesn't exist or has been moved. Let's get you back on track.
+                    The page you&apos;re looking for doesn&apos;t exist or has been moved. Let&apos;s get you back on track.
                 </p>
 
                 {/* Buttons */}
@@ -53,9 +53,9 @@ export default function NotFound() {
 
                 <p className="mt-10 text-xs text-slate-400">
                     If you think this is a mistake,{" "}
-                    <Link href="/contact" className="underline underline-offset-2 hover:text-slate-600 transition-colors">
+                    <a href="mailto:prosunsajal123@gmail.com" className="underline underline-offset-2 hover:text-slate-600 transition-colors">
                         contact support
-                    </Link>
+                    </a>
                     .
                 </p>
             </div>

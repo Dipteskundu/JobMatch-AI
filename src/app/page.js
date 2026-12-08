@@ -136,7 +136,7 @@ const FEATURES = [
 ];
 
 const STATS = [
-  { label: "Developers", value: 5000, suffix: "k+", display: "5k+" },
+  { label: "Developers", value: 5, suffix: "k+", display: "5k+" },
   { label: "Tech Companies", value: 200, suffix: "+", display: "200+" },
   { label: "Match Accuracy", value: 98, suffix: "%", display: "98%" },
   { label: "Hours Saved", value: 12, suffix: "m", display: "12m" },
@@ -508,7 +508,7 @@ export default function Home() {
         {/* ══════════════════════════════════════════════════════════════
             6. TESTIMONIALS
         ══════════════════════════════════════════════════════════════ */}
-        <section className="py-20 sm:py-28 bg-slate-50/70">
+        <section id="testimonials" className="py-20 sm:py-28 bg-slate-50/70">
           <div className="max-w-6xl mx-auto px-6">
             <div className="text-center mb-16">
               <p className="text-[10px] font-black tracking-[0.3em] text-indigo-500 uppercase mb-3">Social Proof</p>
@@ -526,7 +526,7 @@ export default function Home() {
                       <Star key={j} className="w-4 h-4 fill-amber-400 text-amber-400" />
                     ))}
                   </div>
-                  <p className="text-slate-700 text-sm leading-relaxed flex-1">"{t.text}"</p>
+                  <p className="text-slate-700 text-sm leading-relaxed flex-1">&quot;{t.text}&quot;</p>
                   <div className="mt-6 flex items-center gap-3">
                     <div className={`w-9 h-9 rounded-full text-sm font-black flex items-center justify-center ${t.avatarBg}`}>
                       {t.avatar}

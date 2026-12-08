@@ -127,6 +127,7 @@ export default function Navbar() {
     { name: "Find Jobs", href: "/jobs", icon: Briefcase },
     { name: "Companies", href: "/companies", icon: Building2 },
     { name: "About Us", href: "/about", icon: Info },
+    { name: "Developers", href: "/developers", icon: Users },
   ];
 
   const userMenuItems =
@@ -260,7 +261,7 @@ export default function Navbar() {
             </Link>
 
             {/* Desktop Nav */}
-            <nav className="hidden md:flex items-center gap-1 ml-8">
+            <nav className="hidden lg:flex items-center gap-1 ml-8">
               {navLinks.map((link) => {
                 const isActive = pathname === link.href;
                 return (
@@ -418,7 +419,7 @@ export default function Navbar() {
               {/* Mobile Hamburger */}
               <button
                 type="button"
-                className="md:hidden flex items-center justify-center w-10 h-10 rounded-xl hover:bg-slate-100 transition-colors"
+                className="lg:hidden flex items-center justify-center w-10 h-10 rounded-xl hover:bg-slate-100 transition-colors"
                 onClick={() => setMobileOpen((v) => !v)}
                 aria-label="Toggle menu"
               >
@@ -487,7 +488,7 @@ export default function Navbar() {
       {/* ── Mobile Drawer Overlay ── */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm lg:hidden"
           onClick={() => setMobileOpen(false)}
           aria-hidden="true"
         />
@@ -495,7 +496,7 @@ export default function Navbar() {
 
       {/* ── Mobile Drawer Panel ── */}
       <div
-        className={`fixed top-0 right-0 z-50 h-full w-[85vw] max-w-sm bg-white shadow-2xl flex flex-col md:hidden transition-transform duration-300 ease-in-out ${
+        className={`fixed top-0 right-0 z-50 h-full w-[85vw] max-w-sm bg-white shadow-2xl flex flex-col lg:hidden transition-transform duration-300 ease-in-out ${
           mobileOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
@@ -506,7 +507,9 @@ export default function Navbar() {
             onClick={() => setMobileOpen(false)}
             className="text-[17px] font-black text-slate-900 tracking-tight"
           >
-            <span className="text-indigo-600"></span>
+            <span className="text-[17px] font-black text-slate-900 tracking-tight">
+              SkillMatch<span className="text-indigo-600">AI</span>
+            </span>
           </Link>
           <button
             onClick={() => setMobileOpen(false)}
@@ -576,6 +579,9 @@ export default function Navbar() {
                 type="text"
                 placeholder="Search jobs or skills..."
                 className="bg-transparent text-sm text-slate-700 placeholder-slate-400 outline-none w-full"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={onKeyDownSearch}
               />
             </div>
           </div>

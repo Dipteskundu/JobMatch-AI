@@ -134,12 +134,12 @@ export default function AboutPage() {
                                 We&apos;re always looking for brilliant minds to help us build the next generation of HR technology. Ready to make an impact?
                             </p>
                             <div className="flex flex-wrap gap-4 justify-center lg:justify-start">
-                                <button className="px-8 sm:px-10 py-4 sm:py-5 bg-white text-indigo-600 rounded-2xl font-black hover:bg-slate-50 transition-all premium-shadow flex items-center gap-2 text-sm sm:text-base">
+                                <Link href="/jobs" className="px-8 sm:px-10 py-4 sm:py-5 bg-white text-indigo-600 rounded-2xl font-black hover:bg-slate-50 transition-all premium-shadow flex items-center gap-2 text-sm sm:text-base">
                                     View Career Openings <ChevronRight className="w-4 h-4" />
-                                </button>
-                                <button className="px-8 sm:px-10 py-4 sm:py-5 border-2 border-indigo-400 text-white rounded-2xl font-black hover:bg-indigo-500 transition-all text-sm sm:text-base">
-                                    Our Culture
-                                </button>
+                                </Link>
+                                <Link href="/developers" className="px-8 sm:px-10 py-4 sm:py-5 border-2 border-indigo-400 text-white rounded-2xl font-black hover:bg-indigo-500 transition-all text-sm sm:text-base">
+                                    Meet Our Developers
+                                </Link>
                             </div>
                         </div>
 

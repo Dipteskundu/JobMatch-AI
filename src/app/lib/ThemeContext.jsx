@@ -1,45 +1,42 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
 
 const ThemeContext = createContext(undefined);
 
-export function ThemeProvider({ children }) {
-    const [theme, setTheme] = useState("dark"); // Default to dark mode
-    const [mounted, setMounted] = useState(false);
+const emptySubscribe = () => () => {};
 
-    useEffect(() => {
-        // Check localStorage first, if not found default to dark mode
-        const savedTheme = localStorage.getItem("skillmatch-theme");
-        const initialTheme = savedTheme || "dark"; // Default to dark instead of system preference
-        
-        setTheme(initialTheme);
-        applyTheme(initialTheme);
-        setMounted(true);
+export function ThemeProvider({ children }) {
+    // Lazy-init from localStorage (dark on the server / first paint)
+    const [theme, setTheme] = useState(() => {
+        if (typeof window === "undefined") return "dark";
+        return localStorage.getItem("skillmatch-theme") || "dark";
+    });
+    // false during SSR/hydration, true once mounted on the client
+    const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+
+    const applyTheme = useCallback((newTheme) => {
+        const root = document.documentElement;
+
+        // Remove existing theme classes
+        root.classList.remove("light", "dark");
+
+        // Add new theme class
+        root.classList.add(newTheme);
+
+        // Update data attribute for additional styling if needed
+        root.setAttribute("data-theme", newTheme);
+
+        // Force a repaint to ensure styles are applied
+        root.style.colorScheme = newTheme;
     }, []);
 
-    // Apply theme whenever theme state changes
+    // Apply theme on mount and whenever theme state changes
     useEffect(() => {
         if (mounted) {
             applyTheme(theme);
         }
-    }, [theme, mounted]);
-
-    const applyTheme = (newTheme) => {
-        const root = document.documentElement;
-        
-        // Remove existing theme classes
-        root.classList.remove("light", "dark");
-        
-        // Add new theme class
-        root.classList.add(newTheme);
-        
-        // Update data attribute for additional styling if needed
-        root.setAttribute("data-theme", newTheme);
-        
-        // Force a repaint to ensure styles are applied
-        root.style.colorScheme = newTheme;
-    };
+    }, [theme, mounted, applyTheme]);
 
     const toggleTheme = () => {
         const newTheme = theme === "light" ? "dark" : "light";

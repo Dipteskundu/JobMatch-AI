@@ -251,7 +251,7 @@ export default function SignUpPage() {
                         <div className="flex items-center gap-3">
                             <input type="checkbox" className="w-5 h-5 rounded border-slate-200 text-indigo-600 focus:ring-indigo-500" />
                             <p className="text-sm text-slate-500 font-medium">
-                                I agree to the <Link href="#" className="font-bold text-slate-900 underline underline-offset-4">Terms</Link> and <Link href="#" className="font-bold text-slate-900 underline underline-offset-4">Privacy Policy</Link>
+                                I agree to the <Link href="/terms" className="font-bold text-slate-900 underline underline-offset-4">Terms</Link> and <Link href="/privacy" className="font-bold text-slate-900 underline underline-offset-4">Privacy Policy</Link>
                             </p>
                         </div>
 
