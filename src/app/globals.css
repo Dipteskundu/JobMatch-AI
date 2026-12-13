@@ -205,8 +205,66 @@ html.dark .auth-shell .auth-panel .bg-white\/50 {
 *::before,
 *::after {
   transition-property: background-color, border-color, color, fill, stroke;
-  transition-duration: 0.2s;
-  transition-timing-function: ease;
+  transition-duration: 0.4s;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Block interaction during theme transition */
+html.theme-transitioning,
+html.theme-transitioning * {
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+/* Theme transition cross-fade overlay */
+.theme-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  display: block;
+  will-change: opacity, background-color;
+}
+
+html.theme-transitioning .theme-transition-overlay {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal,
+  .reveal-left,
+  .reveal-right,
+  .reveal-scale {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .live-orb,
+  .live-grid,
+  .cursor-spotlight,
+  .cursor-ring,
+  .cursor-dot {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .theme-transition-overlay {
+    display: none !important;
+  }
+
+  html.theme-transitioning,
+  html.theme-transitioning * {
+    pointer-events: auto !important;
+    user-select: auto !important;
+  }
 }
 
 /* ── Utilities ─────────────────────────────────────────────────── */
