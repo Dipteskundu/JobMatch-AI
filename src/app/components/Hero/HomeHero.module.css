@@ -5,7 +5,8 @@
   overflow: hidden;
   min-height: min(650px, calc(100svh - 64px));
   padding: 72px 0 0;
-  background: #fff;
+  background: #fff url("/hero-bg.jpeg") center/cover no-repeat;
+  background-attachment: fixed;
 }
 
 .hero::before,
@@ -245,7 +246,8 @@
 }
 
 :global(html.dark) .hero {
-  background: #0b1020;
+  background: #0b1020 url("/hero-bg-dark.jpeg") center/cover no-repeat;
+  background-attachment: fixed;
 }
 
 :global(html.dark) .hero::before {
@@ -292,7 +294,16 @@
   .hero::after {
     display: none;
   }
-  .hero { min-height: 0; padding: 100px 0; }
+  .hero {
+    min-height: 0;
+    padding: 100px 0;
+    background-position: center;
+    background-size: cover;
+  }
+  :global(html.dark) .hero {
+    background-position: center;
+    background-size: cover;
+  }
   .container { width: min(100% - 40px, 680px); }
   .copy { padding: 0; }
   .desktopBreak { display: none; }

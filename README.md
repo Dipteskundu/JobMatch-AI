@@ -152,7 +152,7 @@ npm run dev
 Frontend defaults to: `http://localhost:3000`
 
 Required env (see `JobMatch-AI/.env.example`):
-- `NEXT_PUBLIC_API_BASE_URL` (defaults to `http://localhost:5001` locally and `https://JobMatch-ai-server.onrender.com` in production)
+- `NEXT_PUBLIC_API_BASE_URL` (defaults to `http://localhost:5001` locally; required in production)
 - `NEXT_PUBLIC_FIREBASE_*`
 - (Optional) `NEXT_PUBLIC_IMGBB_API_KEY`
 
@@ -190,11 +190,12 @@ This repo is designed to deploy **frontend** and **backend** as **two separate V
 1. Create a new Vercel project with **Root Directory** = `JobMatch-AI-Server`.
 2. Add the required backend environment variables from `JobMatch-AI-Server/.env.example`.
 3. Deploy — the backend is routed via `JobMatch-AI-Server/vercel.json`.
+4. Check `https://jobmatch-ai-server.vercel.app/health`; confirm the response reports `"db": "up"` before testing data routes.
 
 ### 2) Deploy the frontend
 1. Create a new Vercel project with **Root Directory** = `JobMatch-AI`.
-2. Set `NEXT_PUBLIC_API_BASE_URL` to `https://JobMatch-ai-server.onrender.com` in the Vercel project environment settings.
-3. Redeploy the frontend so the build-time `/api` rewrite uses the configured backend URL.
+2. In the frontend Vercel project's **Settings → Environment Variables**, set `NEXT_PUBLIC_API_BASE_URL` to `https://jobmatch-ai-server.vercel.app` for Production.
+3. Redeploy the frontend so the build-time `/api` rewrite targets the backend. Production builds reject missing, invalid, non-HTTPS, or localhost API origins.
 
 ---
 

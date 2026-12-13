@@ -7,28 +7,21 @@ const ThemeContext = createContext(undefined);
 export function ThemeProvider({ children }) {
     const [theme, setTheme] = useState("dark"); // Default to dark mode
     const [mounted, setMounted] = useState(false);
+    const [transitioning, setTransitioning] = useState(false);
 
     const applyTheme = (newTheme) => {
         const root = document.documentElement;
-        
-        // Remove existing theme classes
+
         root.classList.remove("light", "dark");
-        
-        // Add new theme class
         root.classList.add(newTheme);
-        
-        // Update data attribute for additional styling if needed
         root.setAttribute("data-theme", newTheme);
-        
-        // Force a repaint to ensure styles are applied
         root.style.colorScheme = newTheme;
     };
 
     useEffect(() => {
-        // Check localStorage first, if not found default to dark mode
         const savedTheme = localStorage.getItem("skillmatch-theme");
-        const initialTheme = savedTheme || "dark"; // Default to dark instead of system preference
-        
+        const initialTheme = savedTheme || "dark";
+
         setTimeout(() => {
             setTheme(initialTheme);
             applyTheme(initialTheme);
@@ -36,7 +29,6 @@ export function ThemeProvider({ children }) {
         }, 0);
     }, []);
 
-    // Apply theme whenever theme state changes
     useEffect(() => {
         if (mounted) {
             applyTheme(theme);
@@ -44,16 +36,34 @@ export function ThemeProvider({ children }) {
     }, [theme, mounted]);
 
     const toggleTheme = () => {
+        if (transitioning) return;
+
         const newTheme = theme === "light" ? "dark" : "light";
-        setTheme(newTheme);
         localStorage.setItem("skillmatch-theme", newTheme);
+
+        const root = document.documentElement;
+        root.classList.add("theme-transitioning");
+
+        // Show overlay with the outgoing theme first (theme state still old)
+        setTransitioning(true);
+
+        // Defer theme flip so transitioning=true renders before the bg swaps
+        setTimeout(() => {
+            setTheme(newTheme);
+            applyTheme(newTheme);
+        }, 0);
+
+        const endTimer = setTimeout(() => {
+            root.classList.remove("theme-transitioning");
+            setTransitioning(false);
+        }, 450);
     };
 
-    // Return a loading state while mounting to prevent hydration issues
     const value = {
         theme,
         toggleTheme,
-        mounted
+        mounted,
+        transitioning,
     };
 
     return (
