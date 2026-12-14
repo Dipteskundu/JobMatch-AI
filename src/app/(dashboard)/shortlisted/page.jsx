@@ -37,7 +37,7 @@ export default function ShortlistedPage() {
     } finally {
       setLoading(false);
     }
-  }, [user?.uid]);
+  }, [user]);
 
   useEffect(() => {
     if (!user?.uid) return;

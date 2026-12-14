@@ -24,7 +24,7 @@ export default function InterviewCompletedPage() {
     } finally {
       setLoading(false);
     }
-  }, [user?.uid]);
+  }, [user]);
 
   useEffect(() => {
     if (!user?.uid) return;

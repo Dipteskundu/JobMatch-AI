@@ -58,7 +58,7 @@ function LessonContent() {
   const [error, setError] = useState("");
   const [completing, setCompleting] = useState(false);
   const [swapping, setSwapping] = useState(false);
-  const startedAt = useRef(Date.now());
+  const startedAt = useRef(null);
   // Mirror of `lesson` for the load effect below: reading state directly would
   // require listing it as a dependency and re-run the fetch after every load.
   const lessonRef = useRef(null);

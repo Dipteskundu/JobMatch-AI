@@ -55,7 +55,7 @@ export default function ApplicantsPage() {
       if (data.success) setApplicants(data.applications || []);
     } catch (err) { console.error(err); }
     finally { setLoading(false); }
-  }, [user?.uid]);
+  }, [user]);
 
   useEffect(() => { if (user?.uid) fetchApplicants(); }, [user?.uid, fetchApplicants]);
 

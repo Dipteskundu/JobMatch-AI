@@ -448,7 +448,7 @@ export default function JobsPage() {
   };
 
   /* ── Sidebar filter panel (shared desktop + mobile) ── */
-  const SidebarFilters = () => (
+  const renderSidebarFilters = () => (
     <div className="space-y-8">
       {/* Job Type */}
       <div>
@@ -640,7 +640,7 @@ export default function JobsPage() {
             {/* ── Mobile Filters Drawer ── */}
             {isAuthenticated && filtersOpen && (
               <div className="lg:hidden mb-6 bg-white border border-slate-100 rounded-2xl p-6 premium-shadow animate-fade-in">
-                <SidebarFilters />
+                {renderSidebarFilters()}
               </div>
             )}
 
@@ -667,7 +667,7 @@ export default function JobsPage() {
                           : ""
                       }
                     >
-                      <SidebarFilters />
+                      {renderSidebarFilters()}
                     </div>
                   </div>
                 </div>

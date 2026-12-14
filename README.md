@@ -194,7 +194,7 @@ This repo is designed to deploy **frontend** and **backend** as **two separate V
 
 ### 2) Deploy the frontend
 1. Import this `JobMatch-AI` Git repository as a separate Vercel project. Its repository root is the project root.
-2. Set `NEXT_PUBLIC_API_BASE_URL` to the backend Vercel project's origin (for example, `https://<backend-project>.vercel.app`) in Production and the Preview environments that should use the API. Do not append `/api` or a trailing slash; the Next.js rewrite adds `/api/*`.
+2. Before deploying, set `NEXT_PUBLIC_API_BASE_URL` to the backend Vercel project's HTTPS origin (for example, `https://<backend-project>.vercel.app`) in Production and the Preview environments that should use the API. Do not append `/api` or a trailing slash; the Next.js rewrite adds `/api/*`. The production build intentionally fails if this value is missing or invalid.
 3. Configure the `NEXT_PUBLIC_FIREBASE_*` values for the Firebase project and add the Vercel frontend domains to Firebase Authentication's authorized domains. Set `NEXT_PUBLIC_IMGBB_API_KEY` only if profile-image uploads use ImgBB.
 4. Build with `npm run build` and leave the Next.js output directory unset. Redeploy after changing build-time environment values.
 

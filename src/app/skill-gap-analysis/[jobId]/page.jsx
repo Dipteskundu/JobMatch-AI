@@ -68,7 +68,7 @@ export default function SkillGapAnalysisPage({ params }) {
     } finally {
       setLoading(false);
     }
-  }, [jobId, user?.uid]);
+  }, [jobId, user]);
 
   useEffect(() => {
     if (authLoading) return;

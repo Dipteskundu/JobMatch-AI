@@ -209,27 +209,6 @@ html.dark .auth-shell .auth-panel .bg-white\/50 {
   transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Block interaction during theme transition */
-html.theme-transitioning,
-html.theme-transitioning * {
-  pointer-events: none !important;
-  user-select: none !important;
-}
-
-/* Theme transition cross-fade overlay */
-.theme-transition-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  display: block;
-  will-change: opacity, background-color;
-}
-
-html.theme-transitioning .theme-transition-overlay {
-  opacity: 1;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -254,16 +233,6 @@ html.theme-transitioning .theme-transition-overlay {
   .cursor-dot {
     animation: none !important;
     transition: none !important;
-  }
-
-  .theme-transition-overlay {
-    display: none !important;
-  }
-
-  html.theme-transitioning,
-  html.theme-transitioning * {
-    pointer-events: auto !important;
-    user-select: auto !important;
   }
 }
 

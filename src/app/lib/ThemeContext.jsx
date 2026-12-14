@@ -7,7 +7,6 @@ const ThemeContext = createContext(undefined);
 export function ThemeProvider({ children }) {
     const [theme, setTheme] = useState("dark"); // Default to dark mode
     const [mounted, setMounted] = useState(false);
-    const [transitioning, setTransitioning] = useState(false);
 
     const applyTheme = (newTheme) => {
         const root = document.documentElement;
@@ -36,34 +35,16 @@ export function ThemeProvider({ children }) {
     }, [theme, mounted]);
 
     const toggleTheme = () => {
-        if (transitioning) return;
-
         const newTheme = theme === "light" ? "dark" : "light";
         localStorage.setItem("skillmatch-theme", newTheme);
-
-        const root = document.documentElement;
-        root.classList.add("theme-transitioning");
-
-        // Show overlay with the outgoing theme first (theme state still old)
-        setTransitioning(true);
-
-        // Defer theme flip so transitioning=true renders before the bg swaps
-        setTimeout(() => {
-            setTheme(newTheme);
-            applyTheme(newTheme);
-        }, 0);
-
-        const endTimer = setTimeout(() => {
-            root.classList.remove("theme-transitioning");
-            setTransitioning(false);
-        }, 450);
+        setTheme(newTheme);
+        applyTheme(newTheme);
     };
 
     const value = {
         theme,
         toggleTheme,
         mounted,
-        transitioning,
     };
 
     return (
