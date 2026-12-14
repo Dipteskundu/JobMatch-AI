@@ -11,15 +11,8 @@ const rawBase = cleanEnv(process.env.NEXT_PUBLIC_API_BASE_URL) || DEFAULT_API_BA
 // Strip trailing slash
 export const API_BASE = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;
 
-/**
- * Browser requests use the same-origin Next.js rewrite proxy. Direct browser
- * requests to the backend are also supported through its wildcard CORS policy.
- * On the server (SSR/RSC) we use the full backend URL directly.
- */
-const baseURL =
-  typeof window === "undefined"
-    ? API_BASE
-    : "";               // client-side: relative → Next.js proxy handles it
+// Browser and server requests target the configured backend directly.
+const baseURL = API_BASE;
 
 const api = axios.create({
   baseURL,
@@ -52,7 +45,7 @@ async function refreshSession() {
   if (!refreshToken) return false;
 
   try {
-    const res = await fetch("/api/auth/refresh", {
+    const res = await fetch(`${API_BASE}/api/auth/refresh`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -102,5 +95,9 @@ export function apiFetch(input, init = {}) {
   const token = typeof window !== "undefined" ? localStorage.getItem("jwt_token") : null;
   const headers = { ...(init.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
-  return fetch(input, { ...init, headers });
+  const url =
+    typeof input === "string" && input.startsWith("/api/")
+      ? `${API_BASE}${input}`
+      : input;
+  return fetch(url, { ...init, headers });
 }

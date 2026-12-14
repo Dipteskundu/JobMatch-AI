@@ -49,20 +49,7 @@ function getProductionApiOrigin(value) {
   return url.origin;
 }
 
-const DEFAULT_API_BACKEND = "http://localhost:5001";
-let API_BACKEND;
-if (IS_PRODUCTION) {
-  try {
-    API_BACKEND = getProductionApiOrigin(API_BASE_URL);
-  } catch (err) {
-    console.warn(
-      `[next.config] NEXT_PUBLIC_API_BASE_URL not configured for production: ${err.message}`
-    );
-    API_BACKEND = "";
-  }
-} else {
-  API_BACKEND = (API_BASE_URL || DEFAULT_API_BACKEND).replace(/\/$/, "");
-}
+if (IS_PRODUCTION) getProductionApiOrigin(API_BASE_URL);
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -89,14 +76,6 @@ const nextConfig = {
         hostname: "i.ibb.co",
       },
     ],
-  },
-  async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${API_BACKEND}/api/:path*`,
-      },
-    ];
   },
   turbopack: {
     resolveAlias: {
