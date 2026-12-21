@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState, use } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../lib/AuthContext";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
-import { API_BASE } from "../../lib/apiClient";
+import api, { API_BASE } from "../../lib/apiClient";
 import {
   CheckCircle2,
   AlertTriangle,
@@ -18,10 +18,9 @@ import {
 } from "lucide-react";
 
 export default function SkillGapAnalysisPage({ params }) {
-  // Extract params via React.use() to avoid Next.js warnings about async params
-  const { jobId } = use(params);
+  const jobId = params?.jobId;
 
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
   const router = useRouter();
   const apiBase = API_BASE;
 
@@ -37,34 +36,24 @@ export default function SkillGapAnalysisPage({ params }) {
 
   const [applying, setApplying] = useState(false);
 
-  useEffect(() => {
-    if (!isAuthenticated && user === null) {
-      router.push("/signin");
-      return;
-    }
+  const fetchAnalysis = useCallback(async () => {
+    if (!jobId || !user?.uid) return;
 
-    if (isAuthenticated && user?.uid) {
-      fetchAnalysis();
-    }
-  }, [isAuthenticated, user, jobId]);
-
-  async function fetchAnalysis() {
     try {
       setLoading(true);
-      // We also want to fetch job info to show the title. We can just use the job details api if needed.
-      const jobRes = await fetch(`${apiBase}/api/jobs/${jobId}`);
-      if (jobRes.ok) {
-        const jobData = await jobRes.json();
+      setError(null);
+
+      // Job title/company (best-effort)
+      const jobRes = await api.get(`/api/jobs/${jobId}`);
+      if (jobRes.status === 200) {
+        const jobData = jobRes.data;
         setJobTitle(jobData.data?.title || "Job");
         setCompany(jobData.data?.company || "");
       }
 
-      const res = await fetch(`${apiBase}/api/skill-gap/${jobId}/${user.uid}`);
-      if (!res.ok) {
-        throw new Error("Analysis failed to load");
-      }
-      const data = await res.json();
-      
+      const res = await api.get(`/api/skill-gap/${jobId}/${user.uid}`);
+      const data = res.data;
+
       if (data.success) {
         setMatchScore(data.data.matchScore || 0);
         setMatchedSkills(data.data.matchedSkills || []);
@@ -79,29 +68,36 @@ export default function SkillGapAnalysisPage({ params }) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [jobId, user?.uid]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!isAuthenticated) {
+      router.push("/signin");
+      return;
+    }
+    if (!jobId) {
+      setError("Missing job id.");
+      setLoading(false);
+      return;
+    }
+    fetchAnalysis();
+  }, [authLoading, fetchAnalysis, isAuthenticated, jobId, router]);
 
   const handleApplyAnyway = async () => {
     try {
+      if (!user?.uid) return;
       setApplying(true);
-      const res = await fetch(`${apiBase}/api/jobs/${jobId}/apply`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          uid: user.uid, 
-          email: user.email,
-          jobTitle: jobTitle,
-          company: company,
-          location: "" // we don't have location here but it's optional
-        }),
+      const res = await api.post(`/api/jobs/${jobId}/apply`, {
+        uid: user.uid,
+        email: user.email,
+        jobTitle: jobTitle,
+        company: company,
+        location: "", // we don't have location here but it's optional
       });
-      const data = await res.json();
+      const data = res.data;
       if (res.ok && data.success) {
-        router.push(
-          `/communication/start?jobId=${jobId}&jobTitle=${encodeURIComponent(
-            jobTitle
-          )}&company=${encodeURIComponent(company)}`
-        );
+        router.push("/applications");
       } else {
         alert(data.message || "Application failed. Please try again.");
       }
@@ -115,7 +111,7 @@ export default function SkillGapAnalysisPage({ params }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#fdfdfe] flex flex-col">
+      <div className="min-h-screen theme-page flex flex-col">
         <Navbar />
         <main className="flex-1 flex flex-col items-center justify-center py-20">
           <Loader2 className="w-12 h-12 text-indigo-600 animate-spin mb-4" />
@@ -134,7 +130,7 @@ export default function SkillGapAnalysisPage({ params }) {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#fdfdfe] flex flex-col">
+      <div className="min-h-screen theme-page flex flex-col">
         <Navbar />
         <main className="flex-1 flex flex-col items-center pt-20 pb-24 px-4">
           <AlertTriangle className="w-16 h-16 text-red-500 mb-6" />
@@ -155,7 +151,7 @@ export default function SkillGapAnalysisPage({ params }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#fdfdfe] flex flex-col font-sans">
+    <div className="min-h-screen theme-page flex flex-col font-sans">
       <Navbar />
 
       <main className="flex-1 pt-12 pb-24 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full">

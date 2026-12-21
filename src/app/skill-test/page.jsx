@@ -1,19 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../lib/AuthContext";
 import Navbar from "../components/Navbar/Navbar";
 import Footer from "../components/Footer/Footer";
 import { AlertCircle, Clock, Send, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { API_BASE } from "../lib/apiClient";
+import api, { API_BASE } from "../lib/apiClient";
 
 export default function SkillTestPage() {
-    const { user, isAuthenticated, loading } = useAuth();
+    const { user, userProfile, isAuthenticated, loading } = useAuth();
     const router = useRouter();
     const apiBase = API_BASE;
 
-    const [profile, setProfile] = useState(null);
     const [pageStatus, setPageStatus] = useState("loading"); // loading, selection, instruction, testing, submitting, result
     const [errorMsg, setErrorMsg] = useState("");
     const [warnMsg, setWarnMsg] = useState("");
@@ -31,35 +30,8 @@ export default function SkillTestPage() {
     // Result
     const [resultData, setResultData] = useState(null); // { score, result, feedback, ... }
 
-    const fetchProfile = async () => {
-        try {
-            const res = await fetch(`${apiBase}/api/auth/profile/${user.uid}`);
-            const data = await res.json();
-            if (data.success) {
-                const p = data.data;
-                setProfile(p);
-                checkTestingEligibility(p);
-            } else {
-                setErrorMsg("Failed to load profile.");
-                setPageStatus("error");
-            }
-        } catch (err) {
-            console.error(err);
-            setErrorMsg("Error fetching profile.");
-            setPageStatus("error");
-        }
-    };
-
-    // Fetch Profile
-    useEffect(() => {
-        if (!loading && !isAuthenticated) {
-            router.push("/signin");
-        } else if (!loading && isAuthenticated) {
-            fetchProfile();
-        }
-    }, [loading, isAuthenticated, router]); // eslint-disable-next-line react-hooks/exhaustive-deps
-
-    const checkTestingEligibility = (p) => {
+    const checkTestingEligibility = useCallback((p) => {
+        if (!p) return;
         // Did they fail recently? Check cooldown
         if (p.nextAttemptTime) {
             const nextTime = new Date(p.nextAttemptTime);
@@ -92,7 +64,22 @@ export default function SkillTestPage() {
 
         setUnverifiedSkills(pending);
         setPageStatus("selection");
-    };
+    }, []);
+
+    // Effect to check eligibility once userProfile is available
+    useEffect(() => {
+        if (loading) return;
+        if (!isAuthenticated) {
+            router.push("/signin");
+            return;
+        }
+        if (userProfile) {
+            checkTestingEligibility(userProfile);
+        } else if (!loading) {
+            // Profile failed to load or doesn't exist yet
+            setPageStatus("loading"); 
+        }
+    }, [checkTestingEligibility, isAuthenticated, loading, router, userProfile]);
 
     const startTestGeneration = async () => {
         if (selectedSkills.length === 0) return;
@@ -100,13 +87,9 @@ export default function SkillTestPage() {
         setErrorMsg("");
 
         try {
-            const res = await fetch(`${apiBase}/api/skill-test/generate`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ candidateId: user.uid, skills: selectedSkills })
-            });
-            const data = await res.json();
-            if (res.ok && data.success) {
+            const res = await api.post("/api/skill-test/generate", { candidateId: user.uid, skills: selectedSkills });
+            const data = res.data;
+            if (res.status === 200 && data.success) {
                 setTestData(data.data);
                 // Initialize empty answers
                 const initAnswers = {};
@@ -125,27 +108,25 @@ export default function SkillTestPage() {
         }
     };
 
-    const handleSubmitTest = async () => {
+    const handleSubmitTest = useCallback(async () => {
+        if (!testData?.testId || !user?.uid) return;
+
         setPageStatus("submitting");
-        
+
         // Format answers for API
         const formattedAnswers = Object.entries(answers).map(([questionId, answer]) => ({
             questionId,
-            answer: answer.trim()
+            answer: String(answer || "").trim(),
         }));
 
         try {
-            const res = await fetch(`${apiBase}/api/skill-test/submit`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ 
-                    testId: testData.testId, 
-                    candidateId: user.uid, 
-                    answers: formattedAnswers 
-                })
+            const res = await api.post("/api/skill-test/submit", {
+                testId: testData.testId,
+                candidateId: user.uid,
+                answers: formattedAnswers,
             });
-            const data = await res.json();
-            if (res.ok && data.success) {
+            const data = res.data;
+            if (res.status === 200 && data.success) {
                 setResultData(data.data);
                 setPageStatus("result");
             } else {
@@ -157,7 +138,12 @@ export default function SkillTestPage() {
             setErrorMsg("Network error submitting test.");
             setPageStatus("error");
         }
-    };
+    }, [answers, testData, user]);
+
+    const handleSubmitTestRef = useRef(handleSubmitTest);
+    useEffect(() => {
+        handleSubmitTestRef.current = handleSubmitTest;
+    }, [handleSubmitTest]);
 
     // Timer Logic
     useEffect(() => {
@@ -168,10 +154,10 @@ export default function SkillTestPage() {
             }, 1000);
         } else if (pageStatus === "testing" && timeLeft <= 0) {
             // Auto submit when time is up
-            handleSubmitTest();
+            handleSubmitTestRef.current();
         }
         return () => clearInterval(interval);
-    }, [pageStatus, timeLeft]); // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pageStatus, timeLeft]);
 
     // Anti-cheating: Tab visibility
     useEffect(() => {

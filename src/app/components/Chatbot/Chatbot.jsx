@@ -2,769 +2,421 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Briefcase,
-  Building2,
-  CheckCircle2,
-  FileText,
-  LayoutDashboard,
-  Mic,
-  Paperclip,
-  Send,
-  Sparkles,
-  UserRound,
-  X,
-  Zap,
-  AlertCircle,
-} from "lucide-react";
+import { MessageCircle, Send, Trash2, UserRound, X, ExternalLink, Sparkles, MessagesSquare } from "lucide-react";
 import { useAuth } from "../../lib/AuthContext";
-import { askChatbot } from "../../lib/chatbotClient";
-import { API_BASE } from "../../lib/apiClient";
-import {
-  assistantPrompts,
-  assistantQuickActions,
-  assistantQuickActionsByRole,
-  determineRole,
-} from "../../lib/siteNavigation";
+import { askBot, askPublicBot, fetchHistory, clearHistory } from "../../lib/chatbotApi";
+import Avatar from "../common/Avatar";
+import AgentOffers from "./AgentOffers";
 
-/* ─── icon map ─── */
-const actionIconMap = {
-  "/jobs": Briefcase,
-  "/resume": FileText,
-  "/skill-gap-detection": Sparkles,
-  "/skill-test": Zap,
-  "/dashboard": LayoutDashboard,
-  "/companies": Building2,
-  "/profile": UserRound,
+const WELCOME_MESSAGE = {
+  id: "welcome",
+  role: "assistant",
+  text: "Hi! I'm the JobMatch AI assistant. I can answer questions about the platform, your applications, learning plans, and job matching. How can I help you?",
+  link: null,
 };
 
-/* ─── action card colour map ─── */
-const actionColorMap = {
-  "/resume": { bg: "#eef2ff", icon: "#6366f1", border: "#c7d2fe" },
-  "/skill-gap-detection": { bg: "#f5f3ff", icon: "#8b5cf6", border: "#ddd6fe" },
-  "/jobs": { bg: "#eff6ff", icon: "#3b82f6", border: "#bfdbfe" },
-  "/skill-test": { bg: "#fef9c3", icon: "#ca8a04", border: "#fde68a" },
-  "/dashboard": { bg: "#f0fdf4", icon: "#16a34a", border: "#bbf7d0" },
-  "/companies": { bg: "#fff7ed", icon: "#ea580c", border: "#fed7aa" },
-  "/profile": { bg: "#fdf4ff", icon: "#a21caf", border: "#f5d0fe" },
+const GUEST_WELCOME_MESSAGE = {
+  id: "welcome-guest",
+  role: "assistant",
+  text: "Hi! I can answer general questions and explain JobMatch features. Sign in for personal account information or to use assistant tasks.",
+  link: null,
 };
 
-/* ─── skill badge colours ─── */
-const badgeStyle = {
-  EXPERT:    { color: "#2563eb", bg: "#eff6ff", border: "#bfdbfe" },
-  "GAP FOUND": { color: "#d97706", bg: "#fffbeb", border: "#fde68a" },
-  EMERGING:  { color: "#7c3aed", bg: "#f5f3ff", border: "#ddd6fe" },
-};
-
-/* ─── skill icon colours ─── */
-const skillIconStyle = {
-  EXPERT:    { color: "#2563eb", Icon: CheckCircle2 },
-  "GAP FOUND": { color: "#d97706", Icon: AlertCircle },
-  EMERGING:  { color: "#7c3aed", Icon: Zap },
-};
-
-/* ─── fallback logic ─── */
-const defaultReply = {
-  text: "I can help with internal SkillMatch features, navigation, and read-only summaries already stored in the platform.",
-  actions: assistantQuickActions.slice(0, 2),
-};
-
-function getFallbackReply(input, isAuthenticated) {
-  const n = String(input || "").toLowerCase();
-
-  if (n.includes("hello") || n.includes("hi") || n.includes("hey")) {
-    return {
-      text: isAuthenticated
-        ? "Hi! I can help with platform features, your dashboard data, resume summary, and stored skill-gap information."
-        : "Hi! Sign in to ask about your account data, or ask me for platform feature-help and navigation guidance.",
-      actions: assistantQuickActions.slice(0, 2),
-    };
-  }
-  if (n.includes("resume") || n.includes("cv") || n.includes("upload")) {
-    return {
-      text: "Use the resume page to upload your file. The platform stores a resume summary and can use it in skill-gap guidance.",
-      actions: assistantQuickActions.filter((a) =>
-        ["/resume", "/skill-gap-detection"].includes(a.href),
-      ),
-    };
-  }
-  if (n.includes("skill") || n.includes("gap") || n.includes("test")) {
-    return {
-      text: "Use skill test to assess your level, then check skill-gap detection to review missing skills and stored recommendations.",
-      actions: assistantQuickActions.filter((a) =>
-        ["/skill-test", "/skill-gap-detection"].includes(a.href),
-      ),
-    };
-  }
-  if (n.includes("job") || n.includes("role") || n.includes("search")) {
-    return {
-      text: "Use the jobs page to browse openings, save roles, and compare them with your skills.",
-      actions: assistantQuickActions.filter((a) =>
-        ["/jobs", "/skill-gap-detection"].includes(a.href),
-      ),
-    };
-  }
-  return defaultReply;
+function makeId() {
+  return Math.random().toString(36).slice(2, 9);
 }
 
-function getWelcomeMessage(isAuthenticated) {
-  return isAuthenticated
-    ? "Hello! I'm your **SkillMatch AI** curator. I've analyzed 2,400+ career trajectories this morning. How can I assist with your professional growth today?"
-    : "Hello! I'm your **SkillMatch AI** curator. Sign in to unlock personalized career insights, or ask me anything about the platform!";
-}
-
-/* ─── Typing indicator ─── */
-function TypingIndicator() {
-  return (
-    <div className="flex justify-start items-end gap-2 mb-1">
-      <div
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white text-sm font-bold shadow"
-        style={{ background: "linear-gradient(135deg,#6366f1,#8b5cf6)" }}
-      >
-        AI
-      </div>
-      <div
-        className="flex items-center gap-1 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm"
-        style={{ background: "#fff", border: "1px solid #e5e7eb" }}
-      >
-        <span className="h-2 w-2 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: "0ms" }} />
-        <span className="h-2 w-2 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: "150ms" }} />
-        <span className="h-2 w-2 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: "300ms" }} />
-      </div>
-    </div>
-  );
-}
-
-/* ─── Render bold markdown (**text**) ─── */
-function RenderText({ text }) {
-  const parts = String(text || "").split(/(\*\*[^*]+\*\*)/g);
-  return (
-    <>
-      {parts.map((part, i) =>
-        part.startsWith("**") && part.endsWith("**") ? (
-          <strong key={i}>{part.slice(2, -2)}</strong>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
-    </>
-  );
-}
-
-/* ─── Skill Gap Matrix card ─── */
-function SkillGapMatrix({ skills }) {
-  return (
-    <div
-      className="mt-2 rounded-2xl overflow-hidden"
-      style={{ border: "1px solid #e5e7eb", background: "#fff" }}
-    >
-      {skills.map((skill, i) => {
-        const badge = badgeStyle[skill.level] || badgeStyle.EXPERT;
-        const { Icon, color } = skillIconStyle[skill.level] || skillIconStyle.EXPERT;
-        return (
-          <div
-            key={i}
-            className="flex items-center justify-between px-4 py-3"
-            style={{
-              borderBottom: i < skills.length - 1 ? "1px solid #f3f4f6" : "none",
-            }}
-          >
-            <div className="flex items-center gap-3">
-              <Icon className="h-4 w-4 shrink-0" style={{ color }} />
-              <span className="text-sm font-medium text-gray-800">{skill.name}</span>
-            </div>
-            <span
-              className="text-[11px] font-bold tracking-wide px-2.5 py-0.5 rounded-full"
-              style={{
-                color: badge.color,
-                background: badge.bg,
-                border: `1px solid ${badge.border}`,
-              }}
-            >
-              {skill.level}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ─── Main Component ─── */
 export default function Chatbot() {
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const { user, isAuthenticated } = useAuth();
-  const role = determineRole(user);
-  const roleActions =
-    assistantQuickActionsByRole[role] || assistantQuickActionsByRole.guest;
 
-  // Prevent SSR issues
-  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState("chat");
   const [input, setInput] = useState("");
+  const [messages, setMessages] = useState([GUEST_WELCOME_MESSAGE]);
   const [isResponding, setIsResponding] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      id: "welcome",
-      role: "assistant",
-      text: getWelcomeMessage(isAuthenticated),
-      actions: assistantQuickActions.slice(0, 2),
-    },
-  ]);
+  const [suggestionsVisible, setSuggestionsVisible] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [pendingPrompt, setPendingPrompt] = useState("");
 
-  const [connectionStatus, setConnectionStatus] = useState('connecting'); // 'connecting', 'connected', 'disconnected'
-  const [messageCount, setMessageCount] = useState(1);
-
-  // Only render after hydration
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Update message count
-  useEffect(() => {
-    setMessageCount(messages.length);
-  }, [messages]);
-
-  // Check backend connection
-  useEffect(() => {
-    const checkConnection = async () => {
-      try {
-        const response = await fetch(`${API_BASE}/api/health`, {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
-        });
-        setConnectionStatus(response.ok ? 'connected' : 'disconnected');
-      } catch {
-        setConnectionStatus('disconnected');
-      }
-    };
-
-    checkConnection();
-    const interval = setInterval(checkConnection, 30000); // Check every 30 seconds
-    return () => clearInterval(interval);
-  }, []);
+  const welcomeMessage = user ? WELCOME_MESSAGE : GUEST_WELCOME_MESSAGE;
 
   const scrollRef = useRef(null);
-  const inputRef = useRef(null);
-  const messageIdRef = useRef(1);
 
-  /* sync welcome message on auth change */
+  /* ── Reset state on user change (privacy & session isolation) ──── */
   useEffect(() => {
-    setMessages((cur) => {
-      if (!cur.length || cur[0].id !== "welcome") return cur;
-      const next = [...cur];
-      next[0] = {
-        ...next[0],
-        text: getWelcomeMessage(isAuthenticated),
-        actions: roleActions.slice(0, 2),
-      };
-      return next;
-    });
-  }, [isAuthenticated, roleActions]);
+    setMessages([user ? WELCOME_MESSAGE : GUEST_WELCOME_MESSAGE]);
+    setHistoryLoaded(false);
+    setSuggestionsVisible(true);
+    setOpen(false);
+    setTab("chat");
+  }, [user]);
 
-  /* auto-scroll */
+  /* ── Mobile menu event ────────────────────────────────── */
+  useEffect(() => {
+    const handler = (e) => setMobileMenuOpen(e.detail?.open ?? false);
+    window.addEventListener("skillmatch:mobile-menu", handler);
+    return () => window.removeEventListener("skillmatch:mobile-menu", handler);
+  }, []);
+
+  /* ── Auto scroll ──────────────────────────────────────── */
   useEffect(() => {
     if (!open || !scrollRef.current) return;
     scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, open]);
 
-  /* focus input on open */
+  /* ── Load persistent history when chatbot first opens ─── */
   useEffect(() => {
-    if (open && inputRef.current) {
-      setTimeout(() => inputRef.current?.focus(), 100);
-    }
-  }, [open]);
+    if (!open || historyLoaded || authLoading || !user) return;
 
-  const askAssistantApi = useCallback(
-    async (prompt, history = []) => {
-      if (!isAuthenticated) return getFallbackReply(prompt, false).text;
-
+    (async () => {
       try {
-        const payload = await askChatbot(prompt, { history });
-        const text = String(payload?.answer || "").trim();
-        if (!text) throw new Error("Empty answer");
-
-        // Check if the response contains skill gap information
-        const hasSkillGap = text.toLowerCase().includes('skill gap') ||
-                           text.toLowerCase().includes('missing skills') ||
-                           text.toLowerCase().includes('learning suggestions');
-
-        return {
-          text,
-          skillGaps: hasSkillGap ? [
-            { name: "JavaScript", level: "EXPERT" },
-            { name: "React", level: "EXPERT" },
-            { name: "Node.js", level: "GAP FOUND" },
-            { name: "Python", level: "EMERGING" },
-          ] : null
-        };
-      } catch (error) {
-        console.error('Chatbot API error:', error);
-        throw error;
+        const history = await fetchHistory();
+        if (history.length > 0) {
+          const mapped = history.map((msg) => ({
+            id: makeId(),
+            role: msg.sender === "user" ? "user" : "assistant",
+            text: msg.text,
+            link: null,
+          }));
+          setMessages([WELCOME_MESSAGE, ...mapped]);
+          setSuggestionsVisible(false);
+        }
+      } catch (_) {
+        // Non-critical — keep welcome message
+      } finally {
+        setHistoryLoaded(true);
       }
+    })();
+  }, [open, historyLoaded, user, authLoading]);
+
+  /* ── Clear chat ───────────────────────────────────────── */
+  const handleClearChat = useCallback(async () => {
+    if (user) {
+      try {
+        await clearHistory();
+      } catch (_) {
+        // Best-effort — clear locally regardless
+      }
+    }
+    setMessages([{ ...welcomeMessage, id: "welcome-" + Date.now() }]);
+    setSuggestionsVisible(true);
+  }, [user, welcomeMessage]);
+
+  /* ── Navigate via deep link and minimize ─────────────── */
+  const handleDeepLink = useCallback(
+    (path) => {
+      router.push(path);
+      setOpen(false);
     },
-    [isAuthenticated],
+    [router]
   );
 
+  /* ── Send a message ───────────────────────────────────── */
   const submitPrompt = useCallback(
     async (rawPrompt) => {
       const prompt = String(rawPrompt || "").trim();
       if (!prompt || isResponding) return;
+      if (authLoading) {
+        setPendingPrompt(prompt);
+        setOpen(true);
+        return;
+      }
 
-      const nextId = messageIdRef.current++;
-      setMessages((cur) => [
-        ...cur,
-        { id: `${nextId}-user`, role: "user", text: prompt, timestamp: new Date() },
-      ]);
+      setSuggestionsVisible(false);
+      const userMsgId = makeId();
+      setMessages((prev) => [...prev, { id: userMsgId, role: "user", text: prompt, link: null }]);
       setInput("");
       setOpen(true);
       setIsResponding(true);
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 25000);
+
       try {
-        const historyForApi = [...messages, { role: "user", text: prompt }]
-          .slice(-5)
-          .map((m) => ({ role: m.role, text: m.text }));
-
-        const assistantResponse = await askAssistantApi(prompt, historyForApi);
-        const assistantText = typeof assistantResponse === 'string' ? assistantResponse : assistantResponse.text;
-        const skillGaps = typeof assistantResponse === 'object' ? assistantResponse.skillGaps : null;
-
-        setMessages((cur) => [
-          ...cur,
-          {
-            id: `${nextId}-assistant`,
-            role: "assistant",
-            text: assistantText,
-            actions: roleActions.slice(0, 2),
-            skillGaps,
-            timestamp: new Date(),
-          },
+        const payload = user
+          ? await askBot(prompt, controller.signal)
+          : await askPublicBot(prompt, controller.signal);
+        const assistantText = String(payload?.assistant || "").trim() ||
+          "I encountered an error while processing your request. Please try again.";
+        const link = payload?.link || null;
+        setMessages((prev) => [
+          ...prev,
+          { id: makeId(), role: "assistant", text: assistantText, link },
         ]);
       } catch (error) {
-        console.error('Chatbot error:', error);
-        const errorMessage = error.message?.includes('sign in')
-          ? 'Please sign in to ask account-specific questions.'
-          : connectionStatus === 'disconnected'
-          ? 'Unable to connect to the assistant service. Please check your connection and try again.'
-          : 'I encountered an error while processing your request. Please try again.';
-
-        setMessages((cur) => [
-          ...cur,
+        const authRequired = error?.response?.data?.code === "AUTH_REQUIRED";
+        setMessages((prev) => [
+          ...prev,
           {
-            id: `${nextId}-assistant`,
+            id: makeId(),
             role: "assistant",
-            text: errorMessage,
-            actions: roleActions.slice(0, 2),
-            timestamp: new Date(),
+            text: authRequired
+              ? error.response.data.message
+              : "I encountered an error while processing your request. Please try again.",
+            link: authRequired ? { label: "Sign in", path: "/signin" } : null,
           },
         ]);
       } finally {
+        clearTimeout(timeoutId);
         setIsResponding(false);
       }
     },
-    [askAssistantApi, isAuthenticated, isResponding, messages, roleActions],
+    [isResponding, authLoading, user]
   );
 
-  /* keyboard shortcuts */
   useEffect(() => {
-    if (!open) return;
+    if (authLoading || !pendingPrompt) return;
+    const prompt = pendingPrompt;
+    setPendingPrompt("");
+    submitPrompt(prompt);
+  }, [authLoading, pendingPrompt, submitPrompt]);
 
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-      } else if (e.key === 'Enter' && !e.shiftKey && input.trim() && !isResponding) {
-        e.preventDefault();
-        submitPrompt(input);
-      }
+  /* ── External open event (e.g. from navbar) ──────────── */
+  useEffect(() => {
+    const handler = (e) => {
+      setOpen(true);
+      const prompt = String(e.detail?.prompt || "").trim();
+      if (prompt) submitPrompt(prompt);
     };
+    window.addEventListener("skillmatch:assistant-open", handler);
+    return () => window.removeEventListener("skillmatch:assistant-open", handler);
+  }, [submitPrompt]);
 
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [open, input, isResponding, submitPrompt]);
+  /* ── Quick prompts ────────────────────────────────────── */
+  const quickPrompts = useMemo(
+    () => user
+      ? [
+          "How do I apply for a job?",
+          "How many applications have I submitted?",
+          "What is my skill gap?",
+        ]
+      : [
+          "What can I do on JobMatch?",
+          "How do I apply for a job?",
+          "What does Skill Gap Detection do?",
+        ],
+    [user]
+  );
 
-  const copyToClipboard = useCallback(async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      // Could add a toast notification here
-    } catch (err) {
-      console.error('Failed to copy text: ', err);
+  const handleTabChange = useCallback((nextTab) => {
+    if (authLoading) return;
+    if (nextTab === "offers" && !user) {
+      setTab("chat");
+      setSuggestionsVisible(false);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: makeId(),
+          role: "assistant",
+          text: "Please sign in first to use assistant tasks. After signing in, open Agent Offers to review and approve supported tasks.",
+          link: { label: "Sign in", path: "/signin" },
+        },
+      ]);
+      return;
     }
-  }, []);
+    setTab(nextTab);
+  }, [authLoading, user]);
 
-  /* today label */
-  const todayLabel = new Date().toLocaleDateString("en-US", {
-    weekday: undefined,
-    month: "short",
-    day: "numeric",
-  });
+  /* ── Avatar ───────────────────────────────────────────── */
+  const MessageAvatar = ({ role: msgRole }) =>
+    msgRole === "assistant" ? (
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-[13px] font-bold text-white shadow">
+        AI
+      </div>
+    ) : (
+      <Avatar src={user?.photoURL} size="w-9 h-9" alt="Me" />
+    );
 
-  // Prevent SSR issues - only render after hydration
-  if (!mounted) {
-    return null;
-  }
+  if (mobileMenuOpen) return null;
 
   return (
-    <>
-      <style>{`
-        @keyframes slideUp {
-          from { opacity: 0; transform: translateY(20px) scale(0.97); }
-          to   { opacity: 1; transform: translateY(0)   scale(1);    }
-        }
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(6px); }
-          to   { opacity: 1; transform: translateY(0);   }
-        }
-        .chat-slide-up { animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards; }
-        .msg-fade-in   { animation: fadeIn  0.22s ease forwards; }
-        .chat-scrollbar::-webkit-scrollbar       { width: 4px; }
-        .chat-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .chat-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 99px; }
-        .quick-chip:hover { background: #e0e7ff !important; border-color: #a5b4fc !important; color: #4338ca !important; }
-        .action-card:hover { box-shadow: 0 4px 16px rgba(99,102,241,0.12); border-color: #a5b4fc !important; }
-        .send-btn:not(:disabled):hover { filter: brightness(1.1); }
-      `}</style>
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-end px-4 pb-6 sm:px-6 sm:pb-8">
+      <div className="pointer-events-auto flex max-w-md w-full flex-col items-end gap-3">
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-end px-4 pb-4 sm:px-6 sm:pb-6">
-        <div className="pointer-events-auto flex max-w-md flex-col items-end gap-3">
-
-          {/* ── Chat Panel ── */}
-          {open && (
-            <section
-              className="chat-slide-up relative flex flex-col overflow-hidden rounded-3xl"
-              style={{
-                width: "min(95vw, 26rem)",
-                maxHeight: "calc(100dvh - 7rem)",
-                background: "#f8f9fb",
-                border: "1px solid #e5e7eb",
-                boxShadow: "0 24px 64px -8px rgba(0,0,0,0.18), 0 4px 16px rgba(0,0,0,0.08)",
-              }}
-            >
-              {/* ── Header ── */}
-              <div
-                className="flex items-center gap-3 px-5 py-4"
-                style={{
-                  background: "#fff",
-                  borderBottom: "1px solid #f0f0f0",
-                }}
-              >
-                <div
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white text-sm font-bold shadow-md"
-                  style={{ background: "linear-gradient(135deg,#6366f1,#8b5cf6)" }}
-                >
+        {/* ── Chat window ──────────────────────────────── */}
+        {open && (
+          <section
+            className="relative flex w-[26rem] max-w-full flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-[var(--card)] text-[var(--card-foreground)] shadow-2xl"
+            style={{ maxHeight: "calc(100dvh - 7rem)" }}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-slate-100 bg-[var(--card)] shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#6452F5] text-base font-bold text-white shadow-md">
                   AI
                 </div>
-                <div className="flex-1">
-                  <p className="text-sm font-bold text-gray-900">SkillMatch AI</p>
-                  <p className="text-xs text-gray-400 flex items-center gap-1">
-                    <span
-                      className={`inline-block h-1.5 w-1.5 rounded-full ${
-                        connectionStatus === 'connected' ? 'bg-emerald-400' :
-                        connectionStatus === 'connecting' ? 'bg-yellow-400 animate-pulse' :
-                        'bg-red-400'
-                      }`}
-                    />
-                    {connectionStatus === 'connected' ? 'Online' :
-                     connectionStatus === 'connecting' ? 'Connecting' :
-                     'Offline'} · {messageCount} messages
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={clearConversation}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
-                    aria-label="Clear conversation"
-                    title="Clear conversation"
-                  >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
-                    aria-label="Close assistant"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+                <div>
+                  <h3 className="text-[16px] font-bold text-slate-900 leading-tight">JobMatch AI</h3>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    <span className="text-[12px] font-medium text-slate-400">Online · {messages.length} messages</span>
+                  </div>
                 </div>
               </div>
+              <div className="flex items-center gap-3 text-slate-400">
+                <button
+                  onClick={handleClearChat}
+                  disabled={authLoading}
+                  className="hover:text-slate-600 transition-colors"
+                  aria-label="Clear chat history"
+                  title="Clear chat history"
+                >
+                  <Trash2 className="h-4.5 w-4.5" />
+                </button>
+                <button
+                  onClick={() => setOpen(false)}
+                  className="hover:text-slate-600 transition-colors"
+                  aria-label="Close assistant"
+                >
+                  <X className="h-4.5 w-4.5" />
+                </button>
+              </div>
+            </div>
 
-              {/* ── Messages ── */}
-              <div
-                ref={scrollRef}
-                className="chat-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-4 space-y-4"
-                style={{ background: "#f8f9fb" }}
-              >
-                {/* TODAY separator */}
-                <div className="flex items-center gap-3 my-1">
-                  <div className="flex-1 h-px bg-gray-200" />
-                  <span className="text-[11px] font-semibold text-gray-400 tracking-widest uppercase">
-                    Today
-                  </span>
-                  <div className="flex-1 h-px bg-gray-200" />
-                </div>
+            {/* View switcher: chat / agent offers */}
+            <div className="flex shrink-0 gap-1.5 border-b border-slate-100 px-5 pb-2.5 bg-[var(--card)]">
+              {[
+                { id: "chat", label: "Chat", icon: MessagesSquare },
+                { id: "offers", label: "Agent Offers", icon: Sparkles },
+              ].map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  onClick={() => handleTabChange(id)}
+                  disabled={authLoading}
+                  className={
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition-all " +
+                    (tab === id
+                      ? "bg-[#6452F5] text-white shadow-sm"
+                      : "text-slate-500 hover:bg-[var(--secondary)]")
+                  }
+                  aria-current={tab === id}
+                >
+                  <Icon className="h-3.5 w-3.5" /> {label}
+                </button>
+              ))}
+            </div>
 
-                {messages.map((message, idx) => (
-                  <div
-                    key={message.id}
-                    className={`msg-fade-in flex ${message.role === "assistant" ? "justify-start" : "justify-end"} items-end gap-2`}
-                    style={{ animationDelay: `${idx * 25}ms` }}
-                  >
-                    {/* ── Assistant message ── */}
-                    {message.role === "assistant" ? (
-                      <>
-                        {/* Bot avatar */}
-                        <div
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white text-xs font-bold shadow self-start mt-0.5"
-                          style={{ background: "linear-gradient(135deg,#6366f1,#8b5cf6)" }}
-                        >
-                          AI
-                        </div>
+            {/* Panel content */}
+            {tab === "offers" && user && !authLoading ? (
+              <AgentOffers />
+            ) : (
+            <>
+            {/* Message list */}
+            <div
+              ref={scrollRef}
+              className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-3 bg-[var(--muted)]"
+            >
+              {messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={"flex items-end gap-2.5 " + (msg.role === "assistant" ? "justify-start" : "justify-end")}
+                >
+                  {msg.role === "assistant" && <MessageAvatar role="assistant" />}
+                  <div className={"flex flex-col gap-2 " + (msg.role === "assistant" ? "w-full overflow-hidden" : "max-w-[75%]")}>
+                    <div
+                      className={
+                        "px-4 py-3 text-[14.5px] leading-relaxed shadow-sm " +
+                        (msg.role === "assistant"
+                          ? "rounded-2xl rounded-bl-sm border border-slate-200 bg-[var(--card)] text-[var(--card-foreground)]"
+                          : "rounded-2xl rounded-br-sm bg-[#5A55F5] text-white")
+                      }
+                    >
+                      {msg.text}
+                    </div>
 
-                        <div className="flex-1 min-w-0 space-y-2">
-                          {/* Bubble */}
-                          <div
-                            className="rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm relative group"
-                            style={{
-                              background: "#fff",
-                              border: "1px solid #e5e7eb",
-                              maxWidth: "100%",
-                            }}
-                          >
-                            <button
-                              onClick={() => copyToClipboard(message.text)}
-                              className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-full hover:bg-gray-100"
-                              title="Copy message"
-                            >
-                              <svg className="h-3 w-3 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                              </svg>
-                            </button>
-                            <p className="text-sm leading-6 text-gray-700 whitespace-pre-line pr-6">
-                              <RenderText text={message.text} />
-                            </p>
-                            {/* Timestamp */}
-                            <div className="text-[10px] text-gray-400 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                              {message.timestamp ? new Date(message.timestamp).toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit'
-                              }) : ''}
-                            </div>
-                          </div>
-
-                          {/* Action cards (2-column grid) */}
-                          {message.actions?.length ? (
-                            <div className="grid grid-cols-2 gap-2">
-                              {message.actions.map((action) => {
-                                const Icon = actionIconMap[action.href] || Sparkles;
-                                const colors = actionColorMap[action.href] || {
-                                  bg: "#f3f4f6",
-                                  icon: "#6b7280",
-                                  border: "#e5e7eb",
-                                };
-                                return (
-                                  <button
-                                    key={`${message.id}-${action.href}`}
-                                    type="button"
-                                    onClick={() => handleActionClick(action.href)}
-                                    className="action-card flex flex-col items-start gap-2 rounded-2xl p-3 text-left transition-all"
-                                    style={{
-                                      background: "#fff",
-                                      border: `1px solid #e5e7eb`,
-                                    }}
-                                  >
-                                    <span
-                                      className="flex h-9 w-9 items-center justify-center rounded-xl"
-                                      style={{ background: colors.bg }}
-                                    >
-                                      <Icon className="h-4 w-4" style={{ color: colors.icon }} />
-                                    </span>
-                                    <span>
-                                      <span className="block text-xs font-semibold text-gray-800 leading-tight">
-                                        {action.label}
-                                      </span>
-                                      <span className="block text-[11px] text-gray-400 leading-tight mt-0.5">
-                                        {action.description}
-                                      </span>
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          ) : null}
-
-                          {/* Skill gap matrix (if present) */}
-                          {message.skillGaps?.length ? (
-                            <SkillGapMatrix skills={message.skillGaps} />
-                          ) : null}
-                        </div>
-                      </>
-                    ) : (
-                      /* ── User message ── */
-                      <>
-                        <div
-                          className="rounded-2xl rounded-tr-sm px-4 py-3 shadow-sm relative group"
-                          style={{
-                            background: "linear-gradient(135deg,#6366f1,#4f46e5)",
-                            maxWidth: "78%",
-                          }}
-                        >
-                          <button
-                            onClick={() => copyToClipboard(message.text)}
-                            className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-full hover:bg-white/20"
-                            title="Copy message"
-                          >
-                            <svg className="h-3 w-3 text-white/60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                            </svg>
-                          </button>
-                          <p className="text-sm leading-6 text-white whitespace-pre-line pr-6">
-                            {message.text}
-                          </p>
-                          {/* Timestamp */}
-                          <div className="text-[10px] text-white/60 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                            {message.timestamp ? new Date(message.timestamp).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit'
-                            }) : ''}
-                          </div>
-                        </div>
-
-                        {/* User avatar */}
-                        <div
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white text-xs font-bold shadow self-start mt-0.5 overflow-hidden"
-                          style={{ background: "#6366f1" }}
-                        >
-                          {user?.photoURL ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={user.photoURL}
-                              alt="You"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <UserRound className="h-4 w-4" />
-                          )}
-                        </div>
-                      </>
+                    {/* Deep link button */}
+                    {msg.role === "assistant" && msg.link && (
+                      <button
+                        onClick={() => handleDeepLink(msg.link.path)}
+                        className="inline-flex items-center gap-1.5 self-start rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[13px] font-medium text-indigo-700 transition-all hover:bg-indigo-100 hover:border-indigo-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        {msg.link.label}
+                      </button>
                     )}
                   </div>
-                ))}
-
-                {isResponding && <TypingIndicator />}
-              </div>
-
-              {/* ── Footer ── */}
-              <div
-                className="px-4 pt-3 pb-4 space-y-3"
-                style={{
-                  background: "#fff",
-                  borderTop: "1px solid #f0f0f0",
-                }}
-              >
-                {/* Quick prompt chips */}
-                <div className="flex flex-wrap gap-2">
-                  {visibleQuickPrompts.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => submitPrompt(prompt)}
-                      className="quick-chip rounded-full px-3 py-1.5 text-xs font-medium text-indigo-600 transition-all"
-                      style={{
-                        background: "#f0f0ff",
-                        border: "1px solid #e0e7ff",
-                      }}
-                    >
-                      {prompt}
-                    </button>
-                  ))}
+                  {msg.role === "user" && <MessageAvatar role="user" />}
                 </div>
+              ))}
 
-                {/* Input bar */}
-                <form
-                  onSubmit={(e) => { e.preventDefault(); submitPrompt(input); }}
-                  className="flex items-center gap-2 rounded-2xl px-3 py-2"
-                  style={{
-                    background: "#f3f4f6",
-                    border: "1px solid #e5e7eb",
-                  }}
+              {/* Typing indicator */}
+              {isResponding && (
+                <div className="flex items-end gap-2.5 justify-start">
+                  <MessageAvatar role="assistant" />
+                  <div className="rounded-2xl rounded-bl-sm border border-slate-200 bg-[var(--card)] px-4 py-3 shadow-sm flex items-center gap-1">
+                    <span className="h-2 w-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
+                    <span className="h-2 w-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
+                    <span className="h-2 w-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Input area */}
+            <div className="border-t border-slate-100 bg-[var(--card)] px-5 py-4 shrink-0">
+              {suggestionsVisible && (
+                <p className="mb-3 text-[12.5px] text-slate-500 leading-relaxed">
+                  Try:{" "}
+                  {quickPrompts.map((qp, i) => (
+                    <span key={qp}>
+                      <button
+                        type="button"
+                        onClick={() => submitPrompt(qp)}
+                        disabled={authLoading || isResponding}
+                        className="bg-transparent border-0 p-0 cursor-pointer text-[#6663F6] hover:underline underline-offset-2 focus-visible:outline-none"
+                      >
+                        {qp}
+                      </button>
+                      {i < quickPrompts.length - 1 && <span className="text-slate-300 mx-1">·</span>}
+                    </span>
+                  ))}
+                </p>
+              )}
+
+              <form
+                onSubmit={(e) => { e.preventDefault(); submitPrompt(input); }}
+                className="flex items-center gap-2 rounded-[1.25rem] bg-[var(--secondary)] px-4 py-2.5"
+              >
+                <input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={user ? "Ask JobMatch AI..." : "Ask a general or JobMatch question..."}
+                  disabled={isResponding || authLoading}
+                  className="min-w-0 flex-1 bg-transparent text-[14.5px] text-[var(--foreground)] outline-none placeholder:text-slate-400"
+                />
+                <button
+                  type="submit"
+                  disabled={isResponding || authLoading || !input.trim()}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#6452F5] text-white shadow-sm transition-all hover:bg-indigo-700 disabled:opacity-40 shrink-0"
+                  aria-label="Send message"
                 >
-                  {/* Paperclip */}
-                  <button
-                    type="button"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-400 hover:text-gray-600 transition-colors"
-                    aria-label="Attach file"
-                  >
-                    <Paperclip className="h-4 w-4" />
-                  </button>
+                  <Send className="h-4 w-4 -ml-0.5 mt-0.5" strokeWidth={2.5} />
+                </button>
+              </form>
+            </div>
+            </>
+            )}
+          </section>
+        )}
 
-                  <input
-                    ref={inputRef}
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    placeholder="Ask SkillMatch AI about your career trajectory…"
-                    disabled={isResponding}
-                    className="min-w-0 flex-1 bg-transparent text-sm text-gray-700 outline-none placeholder:text-gray-400"
-                  />
-
-                  {/* Mic */}
-                  <button
-                    type="button"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-400 hover:text-gray-600 transition-colors"
-                    aria-label="Voice input"
-                  >
-                    <Mic className="h-4 w-4" />
-                  </button>
-
-                  {/* Send */}
-                  <button
-                    type="submit"
-                    disabled={isResponding || !input.trim()}
-                    className="send-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-all disabled:opacity-40"
-                    style={{
-                      background: "linear-gradient(135deg,#6366f1,#4f46e5)",
-                      boxShadow: input.trim() && !isResponding
-                        ? "0 4px 12px rgba(99,102,241,0.4)"
-                        : "none",
-                    }}
-                    aria-label="Send message"
-                  >
-                    <Send className="h-4 w-4" />
-                  </button>
-                </form>
-              </div>
-            </section>
-          )}
-
-          {/* ── Toggle Button ── */}
+        {/* ── FAB button ──────────────────────────────── */}
+        {!open && (
           <button
             type="button"
-            onClick={() => setOpen((s) => !s)}
-            className="group relative flex h-14 w-14 items-center justify-center rounded-full text-white transition-all hover:scale-105 active:scale-95"
-            style={{
-              background: open
-                ? "linear-gradient(135deg,#4f46e5,#6366f1)"
-                : "linear-gradient(135deg,#6366f1,#4f46e5)",
-              boxShadow: "0 8px 28px rgba(99,102,241,0.5), 0 2px 8px rgba(0,0,0,0.15)",
-            }}
-            aria-expanded={open}
-            aria-label="Open SkillMatch AI assistant"
+            onClick={() => setOpen(true)}
+            className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-[#6452F5] text-white shadow-2xl shadow-indigo-300/50 transition-all hover:scale-105 hover:shadow-indigo-400/60 active:scale-95"
+            aria-expanded={false}
+            aria-label="Open JobMatch AI assistant"
           >
-            {/* Ripple ring */}
-            {!open && (
-              <span
-                className="absolute inset-0 rounded-full animate-ping opacity-30"
-                style={{ background: "#6366f1" }}
-              />
-            )}
-            <span className="relative text-2xl font-light leading-none select-none">
-              {open ? <X className="h-6 w-6" /> : "+"}
-            </span>
+            
+            <span className="absolute inset-0 rounded-full bg-[#6452F5] animate-ping opacity-20 pointer-events-none" />
+            <MessageCircle className="h-6 w-6 shrink-0" />
+        
           </button>
-        </div>
+        )}
       </div>
-    </>
+    </div>
   );
 }

@@ -10,7 +10,7 @@ import {
   Search,
   Briefcase,
   MapPin,
-  Building2,
+  Building,
   ArrowRight,
   Loader2,
   AlertTriangle,
@@ -20,10 +20,11 @@ import {
   BookOpen,
 } from "lucide-react";
 import PageWrapper from "../components/common/PageWrapper";
-import { API_BASE } from "../lib/apiClient";
+import { API_BASE, apiFetch } from "../lib/apiClient";
+import { signInUrlWithReturn } from "../lib/redirect";
 
 export default function SkillGapDetectionPage() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
   const router = useRouter();
   const apiBase = API_BASE;
 
@@ -36,10 +37,11 @@ export default function SkillGapDetectionPage() {
 
   // Auth guard
   useEffect(() => {
-    if (isAuthenticated === false && user === null) {
-      router.push("/signin");
+    if (!authLoading && isAuthenticated === false && user === null) {
+      const returnTo = `${window.location.pathname}${window.location.search || ""}`;
+      router.push(signInUrlWithReturn(returnTo));
     }
-  }, [isAuthenticated, user, router]);
+  }, [authLoading, isAuthenticated, user, router]);
 
   // Fetch all jobs
   useEffect(() => {
@@ -47,7 +49,7 @@ export default function SkillGapDetectionPage() {
     async function fetchJobs() {
       try {
         setLoading(true);
-        const res = await fetch(`${apiBase}/api/jobs`);
+        const res = await apiFetch(`/api/jobs`);
         if (!res.ok) throw new Error("Failed to fetch jobs");
         const data = await res.json();
         const list = Array.isArray(data) ? data : data.data || data.jobs || [];
@@ -92,7 +94,7 @@ export default function SkillGapDetectionPage() {
   /* ── Loading skeleton ── */
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#fdfdfe] flex flex-col">
+      <div className="min-h-screen theme-page flex flex-col">
         <Navbar />
         <main className="flex-1 flex flex-col items-center justify-center py-24 gap-4">
           <Loader2 className="w-10 h-10 text-indigo-600 animate-spin" />
@@ -106,7 +108,7 @@ export default function SkillGapDetectionPage() {
   /* ── Error state ── */
   if (error) {
     return (
-      <div className="min-h-screen bg-[#fdfdfe] flex flex-col">
+      <div className="min-h-screen theme-page flex flex-col">
         <Navbar />
         <main className="flex-1 flex flex-col items-center justify-center py-24 gap-4 px-4">
           <AlertTriangle className="w-12 h-12 text-red-400" />
@@ -124,7 +126,7 @@ export default function SkillGapDetectionPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#fdfdfe] flex flex-col font-sans">
+    <div className="min-h-screen theme-page flex flex-col font-sans">
       <Navbar />
 
       {/* ── Hero Banner ── */}
@@ -234,7 +236,7 @@ export default function SkillGapDetectionPage() {
                       </h2>
                       {job.company && (
                         <p className="flex items-center gap-1 text-xs text-slate-500 font-semibold mt-0.5">
-                          <Building2 className="w-3 h-3" />
+                          <Building className="w-3 h-3" />
                           {job.company}
                         </p>
                       )}

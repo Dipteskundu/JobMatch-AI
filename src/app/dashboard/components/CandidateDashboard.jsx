@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAuth } from "../../lib/AuthContext";
 import {
   Briefcase,
   Bookmark,
@@ -12,12 +13,15 @@ import {
   ArrowRight,
   Zap,
   BadgeCheck,
+  Target,
 } from "lucide-react";
 import Link from "next/link";
 import Skeleton from "../../components/common/Skeleton";
 import ApplicationPulseTracker from "./candidate/ApplicationPulseTracker";
 import GrowthFeedbackCard from "../../components/GrowthFeedback/GrowthFeedbackCard";
+import UpcomingInterviews from "./UpcomingInterviews";
 import { useScrollReveal } from "../../lib/useScrollReveal";
+import { CandidateStatusChart, ProfileCompletionChart } from "./DashboardCharts";
 
 const STATUS_STYLES = {
   applied: "bg-blue-100 text-blue-700",
@@ -61,6 +65,7 @@ function StatCard({ label, value, icon: Icon, color, bg, href }) {
 }
 
 export default function CandidateDashboard({ data, loading }) {
+  const { user } = useAuth();
   const [expandedApps, setExpandedApps] = useState({});
   const revealRef = useScrollReveal();
 
@@ -125,10 +130,18 @@ export default function CandidateDashboard({ data, loading }) {
       icon: Clock,
       color: "text-purple-600",
       bg: "bg-purple-50",
-      href: null,
+      href: "/interviews",
     },
     {
-      label: "Profile",
+      label: "Pending Tasks",
+      value: data?.stats?.pendingTasks || "0",
+      icon: Target,
+      color: "text-orange-600",
+      bg: "bg-orange-50",
+      href: "/my-tasks",
+    },
+    {
+      label: "Profile Strength",
       value: `${profileCompletion}%`,
       icon: TrendingUp,
       color: profileCompletion >= 80 ? "text-emerald-600" : "text-orange-600",
@@ -199,6 +212,15 @@ export default function CandidateDashboard({ data, loading }) {
         </div>
       </section>
 
+      {/* Charts */}
+      <section aria-label="Activity charts" className="reveal delay-75">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <CandidateStatusChart stats={data?.stats} />
+          <ProfileCompletionChart completion={data?.profileCompletion} />
+        </div>
+      </section>
+
+      {!data?.profile?.isSkillVerified && (
       <section
         aria-labelledby="skill-test-heading"
         className="reveal delay-100"
@@ -254,6 +276,7 @@ export default function CandidateDashboard({ data, loading }) {
           </Link>
         </div>
       </section>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
@@ -392,6 +415,8 @@ export default function CandidateDashboard({ data, loading }) {
         </div>
 
         <aside aria-label="Profile insights">
+          <UpcomingInterviews uid={user?.uid} />
+
           <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-6">
             <h3 className="font-bold text-foreground">Profile Strength</h3>
 
@@ -464,8 +489,8 @@ export default function CandidateDashboard({ data, loading }) {
 
             <div className="pt-4 border-t border-slate-100">
               <p className="text-xs text-muted-foreground leading-relaxed italic">
-                Candidates who keep their profile updated are 30% more likely
-                to be noticed by recruiters.
+                Candidates who keep their profile updated are 30% more likely to
+                be noticed by recruiters.
               </p>
             </div>
           </div>

@@ -10,7 +10,7 @@ import {
   Star,
   ChevronRight,
   ChevronLeft,
-  Building2,
+  Building,
   Globe,
   AlertCircle,
 } from "lucide-react";
@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import PageWrapper from "../components/common/PageWrapper";
-import { API_BASE } from "../lib/apiClient";
+import api, { API_BASE } from "../lib/apiClient";
 
 const COMPANIES_PER_PAGE = 9;
 
@@ -94,16 +94,6 @@ const INDUSTRIES = [
   "Consulting",
 ];
 
-function parseCompanySize(companySize) {
-  if (typeof companySize !== "string") return null;
-  const matches = companySize.match(/\d+/g);
-  if (!matches?.length) return null;
-  const values = matches.map((value) => Number(value));
-  return values.length === 1
-    ? values[0]
-    : Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
-}
-
 export default function CompaniesPage() {
   const { user, isAuthenticated } = useAuth();
   const router = useRouter();
@@ -127,19 +117,8 @@ export default function CompaniesPage() {
   useEffect(() => {
     async function fetchCompanies() {
       try {
-        const res = await fetch(`${apiBase}/api/v1/companies`);
-        if (!res.ok) throw new Error(`Status ${res.status}`);
-        const json = await res.json();
-        setCompanies(
-          (json.data || []).map((company) => ({
-            ...company,
-            employees: company.employees ?? parseCompanySize(company.companySize),
-            openJobs: company.openJobs ?? company.jobsCount ?? company.activeJobs ?? null,
-          })),
-        );
-        if (json.fallback && json.message) {
-          setInfoMessage(json.message);
-        }
+        const res = await api.get("/api/v1/companies");
+        setCompanies(res.data.data || []);
       } catch (err) {
         console.error("Failed to fetch companies", err);
         setError("Could not load companies. Please try again later.");
@@ -218,15 +197,8 @@ export default function CompaniesPage() {
       return;
     }
     try {
-      const res = await fetch(
-        `${apiBase}/api/v1/companies/${company._id}/follow`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ uid: user.uid, email: user.email }),
-        },
-      );
-      if (res.ok) {
+      const res = await api.post(`/api/v1/companies/${company._id}/follow`, { uid: user.uid, email: user.email });
+      if (res.status === 200 || res.data.success) {
         setInfoMessage(`Now following ${company.name} ✓`);
         setTimeout(() => setInfoMessage(""), 3000);
       }
@@ -236,7 +208,7 @@ export default function CompaniesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fdfdfe]">
+    <div className="min-h-screen theme-page">
       <Navbar />
 
       <main className="pt-8 sm:pt-12 pb-24">
@@ -393,7 +365,7 @@ export default function CompaniesPage() {
                     {/* Card Header */}
                     <div className="flex justify-between items-start mb-7">
                       <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center font-black text-indigo-600 text-xl group-hover:bg-indigo-50 transition-colors border border-slate-100 shrink-0">
-                        {company.logo || <Building2 className="w-6 h-6" />}
+                        {company.logo || <Building className="w-6 h-6" />}
                       </div>
                       <div className="flex flex-col items-end gap-1.5">
                         {company.rating && (

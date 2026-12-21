@@ -29,267 +29,25 @@
   --radius: 0.75rem;
 }
 
-/* Dark theme variables and overrides (copied/adapted from Job-Matching-Platform) */
-:root[data-theme="dark"] {
-  --background: #020617;
-  --foreground: #e2e8f0;
-  --card: rgba(15, 23, 42, 0.7);
-  --card-foreground: #e2e8f0;
-  --popover: rgba(15, 23, 42, 0.7);
-  --popover-foreground: #e2e8f0;
-  --primary: #6366f1;
-  --primary-foreground: #ffffff;
-  --secondary: rgba(15, 23, 42, 0.64);
-  --secondary-foreground: #cbd5e1;
-  --muted: rgba(15, 23, 42, 0.62);
+/* â”€â”€ Dark Theme Tokens â”€â”€ */
+html.dark {
+  --background: #070a12;
+  --foreground: #e5e7eb;
+  --card: #0b1020;
+  --card-foreground: #e5e7eb;
+  --popover: #0b1020;
+  --popover-foreground: #e5e7eb;
+  --primary: #818cf8;
+  --primary-foreground: #0b1020;
+  --secondary: #0f172a;
+  --secondary-foreground: #e2e8f0;
+  --muted: #0b1324;
   --muted-foreground: #94a3b8;
-  --accent: #111827;
+  --accent: #101a33;
   --accent-foreground: #e2e8f0;
-  --border: rgba(148, 163, 184, 0.28);
-  --input: rgba(15, 23, 42, 0.62);
-  --ring: #6366f1;
-}
-
-/* Dark-mode utility overrides */
-:root[data-theme="dark"] header {
-  background: rgba(2, 6, 23, 0.78) !important;
-  color: #e2e8f0;
-  border-color: rgba(148, 163, 184, 0.22) !important;
-}
-
-:root[data-theme="dark"] .bg-white,
-:root[data-theme="dark"] .bg-white\/80 {
-  background-color: rgba(2, 6, 23, 0.94) !important;
-  color: var(--foreground) !important;
-}
-
-:root[data-theme="dark"] .bg-slate-50,
-:root[data-theme="dark"] .bg-slate-100 {
-  background-color: rgba(2, 6, 23, 0.9) !important;
-  color: var(--foreground) !important;
-}
-
-/* Darken common light gradients used in banners */
-:root[data-theme="dark"] .from-amber-50,
-:root[data-theme="dark"] .to-orange-50,
-:root[data-theme="dark"] .from-indigo-200,
-:root[data-theme="dark"] .via-violet-200,
-:root[data-theme="dark"] .to-indigo-200,
-:root[data-theme="dark"] .from-indigo-500,
-:root[data-theme="dark"] .to-violet-500 {
-  --tw-gradient-from: rgba(2, 6, 23, 0.94) !important;
-  --tw-gradient-to: rgba(2, 6, 23, 0.94) !important;
-}
-
-:root[data-theme="dark"] .bg-gradient-to-r {
-  background-image: none !important;
-  background-color: rgba(2, 6, 23, 0.94) !important;
-  color: var(--foreground) !important;
-}
-
-/* Darken amber/orange pastel utilities used for banners and small badges */
-:root[data-theme="dark"] .bg-orange-50,
-:root[data-theme="dark"] .bg-amber-50,
-:root[data-theme="dark"] .from-amber-50,
-:root[data-theme="dark"] .from-amber-100 {
-  background-color: rgba(2, 6, 23, 0.94) !important;
-  color: var(--foreground) !important;
-}
-
-:root[data-theme="dark"] .border-orange-200,
-:root[data-theme="dark"] .border-amber-200 {
-  border-color: rgba(148, 163, 184, 0.18) !important;
-}
-
-:root[data-theme="dark"] .bg-amber-200,
-:root[data-theme="dark"] .text-amber-800 {
-  color: var(--foreground) !important;
-}
-
-:root[data-theme="dark"] .ambient-panel,
-:root[data-theme="dark"] .glass,
-:root[data-theme="dark"] .card,
-:root[data-theme="dark"] .glass-card {
-  background: rgba(15, 23, 42, 0.7) !important;
-  border-color: rgba(148, 163, 184, 0.26) !important;
-}
-
-:root[data-theme="dark"] .text-black,
-:root[data-theme="dark"] .text-slate-900,
-:root[data-theme="dark"] .text-slate-800 {
-  color: #f8fafc !important;
-}
-
-:root[data-theme="dark"] .text-slate-700,
-:root[data-theme="dark"] .text-slate-600 {
-  color: #cbd5e1 !important;
-}
-
-:root[data-theme="dark"] .text-slate-500 {
-  color: #94a3b8 !important;
-}
-
-:root[data-theme="dark"] .border-slate-50,
-:root[data-theme="dark"] .border-slate-100,
-:root[data-theme="dark"] .border-slate-200,
-:root[data-theme="dark"] .border-slate-300 {
-  border-color: rgba(148, 163, 184, 0.28) !important;
-}
-
-:root[data-theme="dark"] input,
-:root[data-theme="dark"] textarea,
-:root[data-theme="dark"] select {
-  background-color: rgba(15, 23, 42, 0.62) !important;
-  color: #e2e8f0 !important;
-  border-color: rgba(148, 163, 184, 0.32) !important;
-}
-
-:root[data-theme="dark"] input::placeholder,
-:root[data-theme="dark"] textarea::placeholder {
-  color: #94a3b8 !important;
-}
-
-:root[data-theme="dark"] .bg-\[\#fdfdfe\] {
-  background-color: rgba(2, 6, 23, 0.96) !important;
-}
-
-:root[data-theme="dark"] .bg-white\/95,
-:root[data-theme="dark"] .bg-white\/90,
-:root[data-theme="dark"] .bg-white\/85,
-:root[data-theme="dark"] .bg-white\/80,
-:root[data-theme="dark"] .bg-white\/60,
-:root[data-theme="dark"] .bg-white\/10,
-:root[data-theme="dark"] .bg-white\/5 {
-  background-color: rgba(2, 6, 23, 0.94) !important;
-  color: var(--foreground) !important;
-}
-
-:root[data-theme="dark"] .from-slate-50,
-:root[data-theme="dark"] .via-white,
-:root[data-theme="dark"] .to-slate-100,
-:root[data-theme="dark"] .from-white,
-:root[data-theme="dark"] .to-white {
-  --tw-gradient-from: rgb(15 23 42) var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: rgb(15 23 42 / 0) var(--tw-gradient-to-position) !important;
-  --tw-gradient-stops:
-    var(--tw-gradient-from), var(--tw-gradient-to) !important;
-}
-
-:root[data-theme="dark"] .via-slate-800,
-:root[data-theme="dark"] .via-slate-900,
-:root[data-theme="dark"] .to-black,
-:root[data-theme="dark"] .from-slate-900,
-:root[data-theme="dark"] .from-slate-950 {
-  --tw-gradient-from: rgb(2 6 23) var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: rgb(2 6 23 / 0) var(--tw-gradient-to-position) !important;
-  --tw-gradient-stops:
-    var(--tw-gradient-from), var(--tw-gradient-to) !important;
-}
-
-:root[data-theme="dark"] .bg-linear-to-b,
-:root[data-theme="dark"] .bg-linear-to-br {
-  background-image: none !important;
-  background-color: rgba(2, 6, 23, 0.92) !important;
-}
-
-/* Broader text color overrides to ensure readability in dark mode */
-:root[data-theme="dark"] .text-white,
-:root[data-theme="dark"] .text-slate-50 {
-  color: #f8fafc !important;
-}
-
-:root[data-theme="dark"] .text-slate-100,
-:root[data-theme="dark"] .text-slate-200,
-:root[data-theme="dark"] .text-slate-300,
-:root[data-theme="dark"] .text-slate-400 {
-  color: #dbe7f5 !important;
-}
-
-:root[data-theme="dark"] .text-slate-500,
-:root[data-theme="dark"] .text-slate-600 {
-  color: #cbd5e1 !important;
-}
-
-:root[data-theme="dark"] .text-slate-700,
-:root[data-theme="dark"] .text-slate-800,
-:root[data-theme="dark"] .text-slate-900,
-:root[data-theme="dark"] .text-black {
-  color: #f8fafc !important;
-}
-
-/* Background tweaks for light-surface utilities used across the app */
-:root[data-theme="dark"] .bg-slate-100,
-:root[data-theme="dark"] .bg-slate-200,
-:root[data-theme="dark"] .bg-slate-50 {
-  background-color: rgba(15, 23, 42, 0.6) !important;
-}
-
-/* Ensure SVG icons inherit readable color in dark mode */
-:root[data-theme="dark"] svg {
-  color: inherit !important;
-  stroke: currentColor !important;
-  fill: currentColor !important;
-}
-
-/* Semantic text utilities with high specificity to ensure contrast */
-.text-foreground {
-  color: var(--foreground) !important;
-}
-.text-muted-foreground {
-  color: var(--muted-foreground) !important;
-}
-.text-primary-foreground {
-  color: var(--primary-foreground) !important;
-}
-
-/* Map common Tailwind slate text utilities to semantic vars in dark mode */
-:root[data-theme="dark"] .text-slate-900,
-:root[data-theme="dark"] .text-slate-800,
-:root[data-theme="dark"] .text-black {
-  color: var(--foreground) !important;
-}
-
-:root[data-theme="dark"] .text-slate-700,
-:root[data-theme="dark"] .text-slate-600,
-:root[data-theme="dark"] .text-slate-500 {
-  color: var(--muted-foreground) !important;
-}
-
-:root[data-theme="dark"] .text-slate-400,
-:root[data-theme="dark"] .text-slate-300,
-:root[data-theme="dark"] .text-slate-200,
-:root[data-theme="dark"] .text-slate-100 {
-  color: #cbd5e1 !important;
-}
-
-/* Dark-mode hover overrides for dropdowns, lists, and group-hover utilities
-   This ensures hover backgrounds are dark and text remains readable. */
-:root[data-theme="dark"] .hover\:bg-slate-50:hover,
-:root[data-theme="dark"] .hover\:bg-slate-100:hover,
-:root[data-theme="dark"] .hover\:bg-white:hover,
-:root[data-theme="dark"] .hover\:bg-white\/30:hover,
-:root[data-theme="dark"] .group:hover .group-hover\:bg-indigo-50,
-:root[data-theme="dark"] .group:hover .group-hover\:bg-amber-50,
-:root[data-theme="dark"] .group:hover .group-hover\:bg-amber-100,
-:root[data-theme="dark"] .group:hover .group-hover\:bg-indigo-600 {
-  background-color: rgba(2, 6, 23, 0.92) !important;
-  color: var(--foreground) !important;
-  border-color: rgba(148, 163, 184, 0.22) !important;
-}
-
-:root[data-theme="dark"] .hover\:text-slate-900:hover,
-:root[data-theme="dark"] .hover\:text-slate-800:hover,
-:root[data-theme="dark"] .hover\:text-slate-700:hover,
-:root[data-theme="dark"] .group:hover .group-hover\:text-indigo-600 {
-  color: var(--foreground) !important;
-}
-
-:root[data-theme="dark"] .hover\:bg-slate-50:hover svg,
-:root[data-theme="dark"] .hover\:bg-slate-100:hover svg,
-:root[data-theme="dark"] .group:hover .group-hover\:bg-indigo-50 svg {
-  color: inherit !important;
-  stroke: currentColor !important;
-  fill: currentColor !important;
+  --border: #1f2937;
+  --input: #22304a;
+  --ring: #818cf8;
 }
 
 /* ── Base ──────────────────────────────────────────────────────── */
@@ -306,13 +64,207 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Use semantic page surfaces so route backgrounds follow the active theme. */
+.theme-page {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+.theme-page-muted {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+/* Homepage sections sit above decorative visuals and use theme token surfaces. */
+.home-theme-section {
+  position: relative;
+  z-index: 2;
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.theme-feedback-card {
+  background: linear-gradient(135deg, #fef3c7 0%, #fff7ed 58%, #ffffff 100%);
+}
+html.dark .theme-feedback-card {
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.34) 0%, rgba(124, 45, 18, 0.24) 58%, var(--card) 100%);
+  border-color: rgba(251, 191, 36, 0.28) !important;
+}
+html.dark .theme-feedback-card .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+}
+html.dark .theme-feedback-card .border-red-200 {
+  border-color: rgba(248, 113, 113, 0.32) !important;
+}
+html.dark .theme-feedback-card .text-red-600 {
+  color: #f87171 !important;
+}
+
+/* â”€â”€ Dark mode coverage (utility overrides) â”€â”€ */
+html.dark .bg-white { background-color: var(--card) !important; }
+html.dark .bg-slate-50 { background-color: var(--background) !important; }
+html.dark .bg-slate-100 { background-color: var(--secondary) !important; }
+html.dark .bg-slate-200 { background-color: #1f2937 !important; }
+html.dark .bg-slate-300 { background-color: #334155 !important; }
+html.dark .bg-slate-400 { background-color: #475569 !important; }
+html.dark .bg-white\/80 { background-color: rgba(15, 23, 42, 0.82) !important; }
+html.dark .bg-white\/90 { background-color: rgba(15, 23, 42, 0.9) !important; }
+
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700 { color: var(--foreground) !important; }
+html.dark .text-slate-600,
+html.dark .text-slate-500 { color: var(--muted-foreground) !important; }
+html.dark .text-slate-400,
+html.dark .text-slate-300 { color: color-mix(in srgb, var(--muted-foreground) 85%, white) !important; }
+
+html.dark .border-slate-50,
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300 { border-color: var(--border) !important; }
+
+/* ── Accent chips / badges (Learning Hub + dashboards) ─────────
+   Indigo/violet/success/warning/danger utility classes have no
+   default dark variant in this app, so bright tints stay readable
+   on dark surfaces instead of rendering as dark-on-dark. */
+html.dark .text-indigo-500,
+html.dark .text-indigo-600 { color: #818cf8 !important; }
+html.dark .bg-indigo-50 { background-color: rgba(99, 102, 241, 0.16) !important; }
+html.dark .border-indigo-100 { border-color: rgba(129, 140, 248, 0.32) !important; }
+html.dark .hover\:bg-indigo-50:hover { background-color: rgba(99, 102, 241, 0.2) !important; }
+html.dark .hover\:text-indigo-600:hover { color: #a5b4fc !important; }
+
+html.dark .text-violet-600 { color: #a78bfa !important; }
+html.dark .bg-violet-50 { background-color: rgba(139, 92, 246, 0.16) !important; }
+html.dark .border-violet-100 { border-color: rgba(167, 139, 250, 0.32) !important; }
+
+html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.16) !important; }
+html.dark .text-emerald-600,
+html.dark .text-emerald-700 { color: #34d399 !important; }
+html.dark .border-emerald-100 { border-color: rgba(52, 211, 153, 0.32) !important; }
+
+html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.16) !important; }
+html.dark .text-amber-600,
+html.dark .text-amber-700 { color: #fbbf24 !important; }
+html.dark .border-amber-100 { border-color: rgba(251, 191, 36, 0.32) !important; }
+
+html.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.16) !important; }
+html.dark .text-rose-600,
+html.dark .text-rose-700 { color: #fb7185 !important; }
+html.dark .border-rose-100 { border-color: rgba(251, 113, 133, 0.32) !important; }
+
+/* Hover borders read as a bright flash against dark surfaces — soften them. */
+html.dark .hover\:border-indigo-200:hover { border-color: rgba(129, 140, 248, 0.35) !important; }
+
+html.dark .glass {
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+html.dark .glass-card {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 18px 56px -22px rgba(0, 0, 0, 0.65);
+}
+html.dark .premium-shadow {
+  box-shadow:
+    0 18px 60px -30px rgba(0, 0, 0, 0.85),
+    0 10px 28px -16px rgba(0, 0, 0, 0.55);
+}
+
+/* ── Auth pages (sign in / sign up) dark theme ─────────────────
+   The auth shell is a light pastel design; the generic utility
+   overrides above flip its inner controls but never touch its
+   gradients and translucent whites, which left the pages looking
+   like a negative photo (light page + card, dark inputs). These
+   scoped rules complete the transformation coherently. */
+html.dark .auth-shell {
+  background: linear-gradient(135deg, #0b1024 0%, #070a12 55%, #101433 100%) !important;
+}
+html.dark .auth-shell .auth-glow {
+  opacity: 0.22;
+}
+html.dark .auth-shell .auth-card {
+  background-color: var(--card) !important;
+  border-color: var(--border) !important;
+}
+html.dark .auth-shell .auth-panel {
+  background: linear-gradient(
+    to bottom,
+    rgba(30, 41, 59, 0.55) 0%,
+    rgba(49, 46, 129, 0.22) 55%,
+    var(--card) 100%
+  ) !important;
+  border: 1px solid var(--border);
+}
+/* Soft white glow behind the orbit rocket — washes out on dark surfaces. */
+html.dark .auth-shell .auth-panel .bg-white\/50 {
+  background-color: rgba(129, 140, 248, 0.18) !important;
+}
 /* Smooth theme transitions — exclude transforms so animations aren't affected */
 *,
 *::before,
 *::after {
   transition-property: background-color, border-color, color, fill, stroke;
-  transition-duration: 0.2s;
-  transition-timing-function: ease;
+  transition-duration: 0.4s;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Block interaction during theme transition */
+html.theme-transitioning,
+html.theme-transitioning * {
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+/* Theme transition cross-fade overlay */
+.theme-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  display: block;
+  will-change: opacity, background-color;
+}
+
+html.theme-transitioning .theme-transition-overlay {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal,
+  .reveal-left,
+  .reveal-right,
+  .reveal-scale {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .live-orb,
+  .live-grid,
+  .cursor-spotlight,
+  .cursor-ring,
+  .cursor-dot {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .theme-transition-overlay {
+    display: none !important;
+  }
+
+  html.theme-transitioning,
+  html.theme-transitioning * {
+    pointer-events: auto !important;
+    user-select: auto !important;
+  }
 }
 
 /* ── Utilities ─────────────────────────────────────────────────── */
@@ -336,12 +288,30 @@ body {
   box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.03);
 }
 
-.hero-gradient {
-  background: radial-gradient(
-    circle at 50% 0%,
-    rgba(99, 102, 241, 0.08) 0%,
-    transparent 70%
-  );
+.glass-nav-surface {
+  background: rgba(255, 255, 255, .76);
+  border-color: rgba(203, 213, 225, .62);
+  box-shadow: 0 8px 28px rgba(36, 42, 75, .08);
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+}
+
+.glass-nav-control {
+  background: rgba(255, 255, 255, .54);
+  border: 1px solid rgba(203, 213, 225, .48);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+}
+
+html.dark .glass-nav-surface {
+  background: rgba(8, 12, 24, .78);
+  border-color: rgba(148, 163, 184, .2);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
+}
+
+html.dark .glass-nav-control {
+  background: rgba(15, 23, 42, .6);
+  border-color: rgba(148, 163, 184, .18);
 }
 
 .card-hover {
@@ -376,6 +346,9 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+html.dark ::-webkit-scrollbar-thumb { background: #334155; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: #475569; }
 
 /* ── Keyframes ─────────────────────────────────────────────────── */
 @keyframes slide-in {
@@ -484,14 +457,6 @@ body {
     transform: translate(-20px, 20px) scale(0.97);
   }
 }
-@keyframes marquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
 @keyframes shimmer {
   from {
     background-position: -200% 0;
@@ -594,9 +559,6 @@ body {
 .animate-blob-delayed {
   animation: blob-float 12s ease-in-out infinite 3s;
 }
-.animate-marquee {
-  animation: marquee 28s linear infinite;
-}
 .animate-ping-slow {
   animation: ping-slow 2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
@@ -607,7 +569,10 @@ body {
   animation: mobile-menu-in 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .animate-page-enter {
-  animation: page-enter 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  /* No `forwards`: a lingering transform would become the containing block
+     for `position: fixed` descendants (glows, toasts) and create overflow —
+     the cause of the horizontal drag on auth pages. */
+  animation: page-enter 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .animate-error-bounce {
   animation: error-bounce 1s ease-in-out;
@@ -728,9 +693,12 @@ body {
   display: none;
 }
 
-:root[data-theme="dark"] .live-visuals,
-:root[data-theme="dark"] .cursor-overlay {
+:root[data-theme="dark"] .live-visuals {
   display: block;
+}
+
+:root[data-theme="dark"] .cursor-overlay {
+  display: none;
 }
 
 .cursor-trail-canvas {
@@ -939,5 +907,287 @@ body {
   .cursor-ring,
   .cursor-dot {
     display: none;
+  }
+}
+
+/* Hide chatbot floating button when mobile menu is open */
+body.mobile-menu-open .chatbot-widget {
+  display: none;
+}
+
+/* ── Enhanced Animation Keyframes ─────────────────────────────── */
+@keyframes slide-down {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slide-up-fade {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slide-in-from-left {
+  from { opacity: 0; transform: translateX(-100%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes slide-out-to-left {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(-100%); }
+}
+@keyframes content-enter {
+  from { opacity: 0; transform: translateY(18px) scale(0.99); filter: blur(2px); }
+  to   { opacity: 1; transform: translateY(0)   scale(1);    filter: blur(0); }
+}
+@keyframes stagger-item {
+  from { opacity: 0; transform: translateX(-10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes pop-in {
+  0%   { opacity: 0; transform: scale(0.85); }
+  70%  { transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes header-slide-down {
+  from { opacity: 0; transform: translateY(-100%); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes badge-pop {
+  0%   { transform: scale(0); opacity: 0; }
+  60%  { transform: scale(1.2); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes underline-grow {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes ripple {
+  0%   { transform: scale(0); opacity: 0.5; }
+  100% { transform: scale(4); opacity: 0; }
+}
+@keyframes drawer-in-right {
+  from { transform: translateX(100%); opacity: 0.6; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+@keyframes drawer-in-left {
+  from { transform: translateX(-100%); opacity: 0.6; }
+  to   { transform: translateX(0);     opacity: 1; }
+}
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes card-rise {
+  from { opacity: 0; transform: translateY(24px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+@keyframes icon-bounce {
+  0%, 100% { transform: translateY(0); }
+  40%       { transform: translateY(-5px); }
+  70%       { transform: translateY(-2px); }
+}
+@keyframes number-count {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Animation Utility Classes ─────────────────────────────────── */
+.animate-slide-down        { animation: slide-down        0.3s cubic-bezier(0.22,1,0.36,1) forwards; }
+.animate-slide-up-fade     { animation: slide-up-fade     0.35s cubic-bezier(0.22,1,0.36,1) forwards; }
+.animate-content-enter     { animation: content-enter     0.45s cubic-bezier(0.22,1,0.36,1) forwards; }
+.animate-stagger-item      { animation: stagger-item      0.35s cubic-bezier(0.22,1,0.36,1) both; }
+.animate-pop-in            { animation: pop-in            0.4s  cubic-bezier(0.22,1,0.36,1) forwards; }
+.animate-header-slide-down { animation: header-slide-down 0.5s  cubic-bezier(0.22,1,0.36,1) forwards; }
+.animate-badge-pop         { animation: badge-pop         0.4s  cubic-bezier(0.22,1,0.36,1) forwards; }
+.animate-drawer-in-right   { animation: drawer-in-right   0.35s cubic-bezier(0.22,1,0.36,1) forwards; }
+.animate-drawer-in-left    { animation: drawer-in-left    0.35s cubic-bezier(0.22,1,0.36,1) forwards; }
+.animate-overlay-in        { animation: overlay-in        0.25s ease forwards; }
+.animate-card-rise         { animation: card-rise         0.45s cubic-bezier(0.22,1,0.36,1) both; }
+.animate-icon-bounce       { animation: icon-bounce       0.5s  ease forwards; }
+.animate-number-count      { animation: number-count      0.4s  cubic-bezier(0.22,1,0.36,1) forwards; }
+
+/* ── Stagger delay helpers ─────────────────────────────────────── */
+.stagger-1  { animation-delay: 50ms; }
+.stagger-2  { animation-delay: 100ms; }
+.stagger-3  { animation-delay: 150ms; }
+.stagger-4  { animation-delay: 200ms; }
+.stagger-5  { animation-delay: 250ms; }
+.stagger-6  { animation-delay: 300ms; }
+.stagger-7  { animation-delay: 350ms; }
+.stagger-8  { animation-delay: 400ms; }
+
+/* ── Hover micro-interactions ──────────────────────────────────── */
+.hover-lift {
+  transition: transform 0.2s cubic-bezier(0.22,1,0.36,1), box-shadow 0.2s ease;
+}
+.hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px -6px rgba(99,102,241,0.18);
+}
+
+.hover-scale {
+  transition: transform 0.18s cubic-bezier(0.22,1,0.36,1);
+}
+.hover-scale:hover { transform: scale(1.04); }
+.hover-scale:active { transform: scale(0.97); }
+
+.nav-link-underline {
+  position: relative;
+}
+.nav-link-underline::after {
+  content: '';
+  position: absolute;
+  bottom: -2px; left: 0;
+  width: 100%; height: 2px;
+  background: #6366f1;
+  border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s cubic-bezier(0.22,1,0.36,1);
+}
+.nav-link-underline:hover::after,
+.nav-link-underline.active::after { transform: scaleX(1); }
+
+/* ── Smooth page transitions ───────────────────────────────────── */
+.page-transition-enter {
+  animation: content-enter 0.4s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+
+/* ── Sidebar nav item hover glow ───────────────────────────────── */
+.sidebar-nav-item {
+  position: relative;
+  overflow: hidden;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+.sidebar-nav-item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(99,102,241,0.08) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  border-radius: inherit;
+}
+.sidebar-nav-item:hover::before { opacity: 1; }
+.sidebar-nav-item:hover { transform: translateX(3px); }
+.sidebar-nav-item.active-nav { transform: translateX(3px); }
+
+/* ── Button press effect ───────────────────────────────────────── */
+.btn-press {
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.btn-press:active { transform: scale(0.96); }
+
+/* ── Smooth scrollbar for dashboard ───────────────────────────── */
+.smooth-scroll { scroll-behavior: smooth; }
+
+/* ── Notification badge animation ─────────────────────────────── */
+.notif-badge {
+  animation: badge-pop 0.4s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+
+/* ── Card hover with border glow ──────────────────────────────── */
+.card-glow {
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.2s cubic-bezier(0.22,1,0.36,1);
+}
+.card-glow:hover {
+  box-shadow: 0 0 0 2px rgba(99,102,241,0.15), 0 12px 32px -8px rgba(99,102,241,0.12);
+  border-color: rgba(99,102,241,0.3) !important;
+  transform: translateY(-2px);
+}
+
+/* ── Focus ring animation ──────────────────────────────────────── */
+.focus-ring {
+  transition: box-shadow 0.15s ease;
+}
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.35);
+}
+
+/* ── react-big-calendar overrides ── */
+.rbc-wrapper { font-family: inherit; }
+.rbc-calendar { font-family: inherit; font-size: 13px; }
+.rbc-header { padding: 8px 4px; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; border-bottom: 1px solid #f1f5f9; background: #f8fafc; }
+.rbc-month-view, .rbc-time-view, .rbc-agenda-view { border: 1px solid #f1f5f9; border-radius: 12px; overflow: hidden; }
+.rbc-day-bg { background: #fff; }
+.rbc-off-range-bg { background: #f8fafc; }
+.rbc-today { background: #eef2ff !important; }
+.rbc-date-cell { padding: 4px 6px; font-size: 12px; font-weight: 600; color: #475569; }
+.rbc-date-cell.rbc-now { color: #4f46e5; font-weight: 800; }
+.rbc-event { border-radius: 6px !important; border: none !important; padding: 1px 4px !important; font-size: 11px !important; }
+.rbc-event:focus { outline: 2px solid #6366f1; outline-offset: 1px; }
+.rbc-show-more { color: #6366f1; font-size: 11px; font-weight: 700; }
+.rbc-toolbar { display: none; } /* hidden — we use CustomToolbar */
+.rbc-agenda-table { font-size: 13px; }
+.rbc-agenda-date-cell, .rbc-agenda-time-cell { white-space: nowrap; padding: 8px 12px; font-weight: 600; color: #475569; }
+.rbc-agenda-event-cell { padding: 8px 12px; }
+.rbc-time-slot { font-size: 11px; color: #94a3b8; }
+.rbc-current-time-indicator { background: #6366f1; height: 2px; }
+
+html.dark .rbc-header { color: var(--muted-foreground); border-bottom-color: var(--border); background: var(--secondary); }
+html.dark .rbc-month-view, html.dark .rbc-time-view, html.dark .rbc-agenda-view { border-color: var(--border); }
+html.dark .rbc-day-bg { background: var(--card); }
+html.dark .rbc-off-range-bg { background: color-mix(in srgb, var(--secondary) 70%, black); }
+html.dark .rbc-today { background: rgba(129, 140, 248, 0.14) !important; }
+html.dark .rbc-date-cell { color: var(--muted-foreground); }
+html.dark .rbc-current-time-indicator { background: var(--ring); }
+
+/* Mobile tweaks */
+@media (max-width: 640px) {
+  .rbc-header { font-size: 10px; padding: 6px 2px; }
+  .rbc-date-cell { font-size: 11px; padding: 2px 3px; }
+  .rbc-event { font-size: 10px !important; }
+  .rbc-show-more { font-size: 10px; }
+  .rbc-agenda-date-cell, .rbc-agenda-time-cell { padding: 6px 8px; font-size: 11px; }
+}
+
+/* Respect users who prefer reduced motion — skip decorative animations */
+@media (prefers-reduced-motion: reduce) {
+  .animate-overlay-in,
+  .animate-drawer-in-right,
+  .animate-drawer-in-left,
+  .animate-slide-down,
+  .animate-slide-up-fade,
+  .animate-card-rise,
+  .animate-stagger-item,
+  .animate-pop-in {
+    animation: none !important;
+  }
+}
+
+/* Mobile hamburger: bars use bg-slate-800, which has no dark remap — make them light in dark mode */
+html.dark .hamburger-bar {
+  background-color: var(--foreground) !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   Home page interactive extras (jobs marquee, hire burst, tab scroll)
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* Auto-scrolling live jobs ticker: track holds the list twice, so
+   translating -50% loops seamlessly. */
+@keyframes home-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.home-marquee {
+  animation: home-marquee 45s linear infinite;
+}
+
+/* Confetti burst when a candidate is "hired" in the pipeline demo */
+@keyframes home-confetti {
+  0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translateY(-46px) rotate(160deg) scale(0.4); opacity: 0; }
+}
+.home-confetti {
+  animation: home-confetti 1s ease-out forwards;
+}
+
+/* Hide scrollbars on horizontally scrollable tab rows */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-marquee,
+  .home-confetti {
+    animation: none !important;
   }
 }

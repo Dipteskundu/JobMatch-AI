@@ -25,7 +25,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import PageWrapper from "../components/common/PageWrapper";
-import { API_BASE } from "../lib/apiClient";
+import api, { API_BASE } from "../lib/apiClient";
+import { signInUrlWithReturn } from "../lib/redirect";
 
 const JOBS_PER_PAGE = 9;
 
@@ -70,7 +71,7 @@ function LockOverlay() {
           Unlock smart search, salary ranges &amp; more
         </p>
         <Link
-          href="/signin"
+          href={signInUrlWithReturn("/jobs")}
           className="mt-1 inline-flex items-center gap-2 px-5 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700 transition-colors"
         >
           <LogIn className="w-4 h-4" /> Sign In
@@ -142,7 +143,7 @@ function Pagination({ current, total, onChange }) {
 }
 
 export default function JobsPage() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, role, isAuthenticated } = useAuth();
   const router = useRouter();
   const apiBase = API_BASE;
 
@@ -161,6 +162,11 @@ export default function JobsPage() {
   const [sortBy, setSortBy] = useState("newest");
   const [filtersOpen, setFiltersOpen] = useState(false); // mobile
 
+  /* ── Recruiter apply guard ────────────────────── */
+  const [showRecruiterModal, setShowRecruiterModal] = useState(false);
+
+  const isRecruiter = role === "recruiter";
+
   /* ── Fit Map ──────────────────────────────────── */
   const [fitJob, setFitJob] = useState(null);
 
@@ -175,12 +181,38 @@ export default function JobsPage() {
   useEffect(() => {
     async function fetchJobs() {
       try {
-        const res = await fetch(`${apiBase}/api/jobs`);
-        if (!res.ok) throw new Error(`Status ${res.status}`);
-        const json = await res.json();
-        setJobs(json.data || []);
-        if (json.fallback && json.message) {
-          setInfoMessage(json.message);
+        const res = await api.get("/api/jobs");
+        if (!Array.isArray(res.data?.data)) {
+          throw new Error("Unexpected response from the jobs API");
+        }
+        setJobs(res.data.data);
+        // If user is authenticated, also fetch their applications to hide applied jobs
+        if (isAuthenticated && user?.uid) {
+          try {
+            const dashRes = await api.get(`/api/dashboard/candidate/${user.uid}`);
+            const apps = dashRes.data.data?.applications || [];
+              const ids = new Set();
+              const normalize = (val) => {
+                if (!val) return "";
+                if (typeof val === "string") return val;
+                if (val.$oid) return val.$oid;
+                try {
+                  const s = String(val);
+                  const m = s.match(/([a-f0-9]{24})/i);
+                  if (m) return m[1];
+                  return s;
+                } catch (e) {
+                  return "";
+                }
+              };
+              apps.forEach((a) => {
+                const jid = normalize(a.jobId);
+                if (jid) ids.add(jid);
+              });
+              setAppliedJobIds(ids);
+          } catch (err) {
+            console.error("Failed to fetch candidate applications:", err);
+          }
         }
       } catch (err) {
         console.error("Failed to fetch jobs", err);
@@ -190,7 +222,7 @@ export default function JobsPage() {
       }
     }
     fetchJobs();
-  }, [apiBase]);
+  }, [apiBase, isAuthenticated, user]);
 
   /* ── Auto-Open Modal from Notification Link ───── */
   useEffect(() => {
@@ -315,21 +347,23 @@ export default function JobsPage() {
   /* ── Actions ─────────────────────────────────── */
   const handleApply = async (job) => {
     if (!isAuthenticated) {
-      router.push("/signin");
+      router.push(signInUrlWithReturn(
+                    typeof window !== "undefined"
+                      ? `${window.location.pathname}${window.location.search || ""}`
+                      : "/jobs"
+                  ));
+      return;
+    }
+    // Recruiters cannot apply to jobs
+    if (isRecruiter) {
+      setShowRecruiterModal(true);
       return;
     }
 
     try {
       // Check verification first
-      const res = await fetch(
-        `${apiBase}/api/jobs/${job._id}/pre-apply-check`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ uid: user.uid }),
-        },
-      );
-      const data = await res.json();
+      const res = await api.post(`/api/jobs/${job._id}/pre-apply-check`, { uid: user.uid });
+      const data = res.data;
 
       if (data.allowed) {
         // Verified: proceed to Skill Gap Analysis page
@@ -348,16 +382,16 @@ export default function JobsPage() {
 
   const handleSave = async (job) => {
     if (!isAuthenticated) {
-      router.push("/signin");
+      router.push(signInUrlWithReturn(
+                    typeof window !== "undefined"
+                      ? `${window.location.pathname}${window.location.search || ""}`
+                      : "/jobs"
+                  ));
       return;
     }
     try {
-      const res = await fetch(`${apiBase}/api/jobs/${job._id}/save`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid: user.uid, email: user.email }),
-      });
-      if (res.ok) {
+      const res = await api.post(`/api/jobs/${job._id}/save`, { uid: user.uid, email: user.email });
+      if (res.status === 200 || res.data.success) {
         setInfoMessage("Job saved to your account ✓");
         setTimeout(() => setInfoMessage(""), 3000);
       }
@@ -368,7 +402,11 @@ export default function JobsPage() {
 
   const handleUploadResumeClick = () => {
     if (!isAuthenticated) {
-      router.push("/signin");
+      router.push(signInUrlWithReturn(
+                    typeof window !== "undefined"
+                      ? `${window.location.pathname}${window.location.search || ""}`
+                      : "/jobs"
+                  ));
       return;
     }
     router.push("/resume");
@@ -461,7 +499,7 @@ export default function JobsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#fdfdfe]">
+    <div className="min-h-screen theme-page">
       <Navbar />
 
       <main className="pt-8 sm:pt-12 pb-24">
@@ -540,7 +578,7 @@ export default function JobsPage() {
                 <AlertCircle className="w-5 h-5 text-amber-500 shrink-0" />
                 <p className="text-sm text-amber-800 font-medium">
                   <Link
-                    href="/signin"
+                    href={signInUrlWithReturn("/jobs")}
                     className="font-bold underline underline-offset-2"
                   >
                     Sign in
@@ -696,12 +734,25 @@ export default function JobsPage() {
                         className="bg-white p-6 sm:p-7 md:p-8 rounded-3xl border border-slate-100 premium-shadow hover:border-indigo-200 hover:shadow-indigo-50/50 transition-all group relative overflow-hidden"
                       >
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 relative z-10">
-                          {/* Left */}
+                          {/* Left — clickable to details if authenticated */}
                           <div className="flex items-start gap-5">
                             <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center font-black text-indigo-600 text-lg group-hover:bg-indigo-50 transition-colors border border-slate-100 shrink-0">
                               {job.logo || <Building2 className="w-6 h-6" />}
                             </div>
-                            <div>
+                            <div
+                              className="cursor-pointer"
+                              onClick={() => {
+                                if (isAuthenticated) {
+                                  router.push(`/jobs/${job._id}`);
+                                } else {
+                                  router.push(signInUrlWithReturn(
+                    typeof window !== "undefined"
+                      ? `${window.location.pathname}${window.location.search || ""}`
+                      : "/jobs"
+                  ));
+                                }
+                              }}
+                            >
                               <h3 className="text-lg font-black text-slate-900 group-hover:text-indigo-600 transition-colors mb-1.5">
                                 {job.title}
                               </h3>
@@ -724,6 +775,21 @@ export default function JobsPage() {
                                     job.salaryRange ||
                                     "Competitive"}
                                 </span>
+                                {job.vacancies && (
+                                  <span className="flex items-center gap-1.5 text-emerald-600 font-semibold">
+                                    <Filter className="w-3.5 h-3.5" />
+                                    {job.vacancies} open
+                                  </span>
+                                )}
+                                {job.deadline && (() => {
+                                  const isPast = new Date(job.deadline) < new Date();
+                                  const days = Math.ceil((new Date(job.deadline) - new Date()) / (1000*60*60*24));
+                                  return (
+                                    <span className={`flex items-center gap-1.5 font-semibold text-xs px-2 py-0.5 rounded-full ${isPast ? "bg-red-50 text-red-600" : days <= 7 ? "bg-orange-50 text-orange-600" : "bg-slate-100 text-slate-500"}`}>
+                                      ⏰ {isPast ? "Closed" : days <= 0 ? "Today!" : `${days}d left`}
+                                    </span>
+                                  );
+                                })()}
                               </div>
                             </div>
                           </div>
@@ -731,19 +797,51 @@ export default function JobsPage() {
                           <div className="flex items-center gap-2 shrink-0">
                             {isAuthenticated && (
                               <button
-                                onClick={() => setFitJob(job)}
-                                className="px-4 py-2.5 border border-indigo-200 text-indigo-600 rounded-xl font-bold text-sm hover:bg-indigo-50 transition-all text-xs"
-                                title="See how well you match this job"
+                                onClick={() => {
+                                  if (isRecruiter) { setShowRecruiterModal(true); return; }
+                                  setFitJob(job);
+                                }}
+                                disabled={isRecruiter}
+                                className={`px-4 py-2.5 border rounded-xl font-bold text-sm transition-all text-xs ${
+                                  isRecruiter
+                                    ? "border-slate-200 text-slate-300 cursor-not-allowed bg-slate-50"
+                                    : "border-indigo-200 text-indigo-600 hover:bg-indigo-50"
+                                }`}
+                                title={isRecruiter ? "Only candidates can use Check Fit" : "See how well you match this job"}
                               >
                                 Check Fit
                               </button>
                             )}
-                            <button
-                              onClick={() => handleApply(job)}
-                              className="px-6 py-2.5 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-indigo-600 transition-all active:scale-95"
-                            >
-                              Apply Now
-                            </button>
+                            {(() => {
+                              const isPastDeadline = job.deadline && new Date(job.deadline) < new Date();
+                              const isClosed = job.status === "closed" || isPastDeadline;
+                              if (appliedJobIds && appliedJobIds.has(String(job._id))) {
+                                return (
+                                  <button disabled className="px-6 py-2.5 bg-slate-200 text-slate-500 rounded-xl font-bold text-sm cursor-default">
+                                    Applied
+                                  </button>
+                                );
+                              }
+                              if (isClosed) {
+                                return (
+                                  <button disabled className="px-6 py-2.5 bg-red-50 text-red-400 rounded-xl font-bold text-sm cursor-not-allowed border border-red-100">
+                                    Closed
+                                  </button>
+                                );
+                              }
+                              return (
+                                <button
+                                  onClick={() => isRecruiter ? setShowRecruiterModal(true) : handleApply(job)}
+                                  className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 ${
+                                    isRecruiter
+                                      ? "bg-slate-200 text-slate-400 cursor-not-allowed"
+                                      : "bg-slate-900 text-white hover:bg-indigo-600"
+                                  }`}
+                                >
+                                  Apply Now
+                                </button>
+                              );
+                            })()}
                             <button
                               onClick={() => handleSave(job)}
                               className="p-2.5 border border-slate-100 rounded-xl hover:bg-amber-50 hover:border-amber-200 transition-colors group/star"
@@ -817,6 +915,33 @@ export default function JobsPage() {
           onClose={() => setFitJob(null)}
           onApply={handleApply}
         />
+      )}
+
+      {/* Recruiter apply guard modal */}
+      {showRecruiterModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          onClick={() => setShowRecruiterModal(false)}>
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-8 text-center"
+            onClick={e => e.stopPropagation()}>
+            <div className="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center mx-auto mb-5">
+              <AlertCircle className="w-8 h-8 text-amber-500" />
+            </div>
+            <h2 className="text-xl font-black text-slate-900 mb-2">Recruiter Account Detected</h2>
+            <p className="text-slate-500 text-sm leading-relaxed mb-6">
+              Applying to jobs requires a <span className="font-bold text-slate-700">candidate account</span>. Your current account is registered as a recruiter.
+            </p>
+            <div className="space-y-2">
+              <a href="/signup?role=candidate"
+                className="block w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-2xl transition-colors">
+                Create a Candidate Account
+              </a>
+              <button onClick={() => setShowRecruiterModal(false)}
+                className="block w-full py-3 border border-slate-200 text-slate-500 font-semibold text-sm rounded-2xl hover:bg-slate-50 transition-colors">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

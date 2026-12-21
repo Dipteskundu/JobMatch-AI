@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../lib/AuthContext";
-import { API_BASE } from "../lib/apiClient";
+import api, { API_BASE } from "../lib/apiClient";
 
 const acceptedTypes = [
   "application/pdf",
@@ -69,15 +69,17 @@ export default function ResumePage() {
       formData.append("resume", file);
       formData.append("candidateId", user.uid);
 
-      const response = await fetch(`${API_BASE}/api/resume/upload`, {
-        method: "POST",
-        body: formData,
+      // The shared axios instance defaults to JSON, which would serialize this
+      // FormData and break multer on the server. Clear it for this one request
+      // so the browser can send multipart/form-data with its own boundary.
+      // Timeout is raised for this call only: AI extraction of a full PDF can
+      // take ~70s, well past the global 30s default.
+      const response = await api.post("/api/resume/upload", formData, {
+        headers: { "Content-Type": undefined },
+        timeout: 120000,
       });
 
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(payload?.message || "Resume upload failed.");
-      }
+      const payload = response.data;
 
       setResult(payload?.data || null);
       setSuccess(
@@ -86,7 +88,11 @@ export default function ResumePage() {
           : "Resume uploaded and analyzed successfully.",
       );
     } catch (uploadError) {
-      setError(uploadError?.message || "Resume upload failed.");
+      setError(
+        uploadError?.response?.data?.message ||
+          uploadError?.message ||
+          "Resume upload failed.",
+      );
     } finally {
       setUploading(false);
     }

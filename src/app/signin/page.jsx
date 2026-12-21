@@ -2,368 +2,395 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Rocket, Mail, Lock, Eye, EyeOff, Github, Chrome, ArrowLeft } from "lucide-react";
-import { useState } from "react";
-import { auth, googleProvider } from "../lib/firebaseClient";
-import { signInWithEmailAndPassword, signInWithPopup, sendPasswordResetEmail } from "firebase/auth";
-import { Loader2, CheckCircle2, AlertCircle, X } from "lucide-react";
-import { API_BASE } from "../lib/apiClient";
+import {
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  User,
+  Shield,
+  Briefcase,
+  X,
+  Loader2,
+  Check,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { devWarn, safeError } from "../lib/logger";
+import { postLoginPath, safeRedirectPath } from "../lib/redirect";
+import { useAuth } from "../lib/AuthContext";
+import AuthShell from "../components/common/AuthShell";
 
-function normalizeAuthError(err) {
-    const code = String(err?.code || "").toLowerCase();
-    const message = String(err?.message || "");
-
-    if (
-        code === "auth/unauthorized-domain" ||
-        message.includes("Illegal url for new iframe")
-    ) {
-        return "Google Sign-In is not authorized for this domain yet. Add your Vercel domain under Firebase Authentication → Settings → Authorized domains.";
-    }
-
-    return message || "Authentication failed";
-}
+// 16px inputs prevent the iOS focus-zoom jump; focus style matches Learning Hub.
+const inputClass =
+  "w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl text-base text-slate-900 placeholder:text-slate-400 outline-none transition-all focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300 focus:bg-white";
 
 export default function SignInPage() {
-    const [showPassword, setShowPassword] = useState(false);
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
+  const { login } = useAuth();
+  const [mounted, setMounted] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  // Tracks which demo-account chip the user last tapped, so it stays
+  // highlighted until the credentials are edited manually.
+  const [activeDemo, setActiveDemo] = useState(null);
 
-    // Forgot Password States
-    const [showResetModal, setShowResetModal] = useState(false);
-    const [resetEmail, setResetEmail] = useState("");
-    const [resetLoading, setResetLoading] = useState(false);
-    const [resetSuccess, setResetSuccess] = useState("");
-    const [resetError, setResetError] = useState("");
-
-    const router = useRouter();
-
-    const apiBase = API_BASE;
-
-    async function syncUserWithBackend(user) {
-        try {
-            await fetch(`${apiBase}/api/auth/sync-user`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    uid: user.uid,
-                    email: user.email,
-                    displayName: user.displayName,
-                    provider: user.providerData?.[0]?.providerId,
-                    photoURL: user.photoURL,
-                }),
-            });
-        } catch (err) {
-            console.error("Failed to sync user with backend", err);
-        }
-    }
-
-    const handleEmailSignIn = async (event) => {
-        event.preventDefault();
-        setError("");
-        setLoading(true);
-
-        try {
-            const cred = await signInWithEmailAndPassword(auth, email, password);
-            await syncUserWithBackend(cred.user);
-            sessionStorage.setItem("showWelcome", "1");
-            router.push("/");
-        } catch (err) {
-            console.error("Email sign in error", err);
-            setError(err.message || "Failed to sign in");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleForgotPassword = async (e) => {
-        e.preventDefault();
-        if (!resetEmail) {
-            setResetError("Please enter your email address.");
-            return;
-        }
-
-        setResetLoading(true);
-        setResetError("");
-        setResetSuccess("");
-
-        try {
-            await sendPasswordResetEmail(auth, resetEmail);
-            setResetSuccess("Password reset link sent! Please check your inbox.");
-            setTimeout(() => {
-                setShowResetModal(false);
-                setResetSuccess("");
-                setResetEmail("");
-            }, 3000);
-        } catch (err) {
-            console.error("Password reset error:", err);
-            setResetError(err.message || "Failed to send reset email.");
-        } finally {
-            setResetLoading(false);
-        }
-    };
-
-    const handleGoogleSignIn = async () => {
-        setError("");
-        setLoading(true);
-
-        try {
-            const cred = await signInWithPopup(auth, googleProvider);
-            await syncUserWithBackend(cred.user);
-            sessionStorage.setItem("showWelcome", "1");
-            router.push("/");
-        } catch (err) {
-            console.error("Google sign in error", err);
-            setError(normalizeAuthError(err));
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <div className="min-h-screen bg-[#fdfdfe] flex flex-col lg:flex-row relative">
-            {/* Fixed Back Button */}
-            <Link
-                href="/"
-                className="fixed top-6 left-6 z-[100] flex items-center gap-2 px-4 py-2 bg-white/80 backdrop-blur-md border border-slate-200 rounded-xl shadow-sm hover:shadow-md transition-all group"
-            >
-                <ArrowLeft className="w-5 h-5 text-slate-600 group-hover:-translate-x-1 transition-transform" />
-                <span className="text-sm font-bold text-slate-900">Back</span>
-            </Link>
-
-            {/* Left Side - Hero/Branding (Hidden on mobile) */}
-            <div className="hidden lg:flex lg:w-1/2 bg-slate-900 relative overflow-hidden flex-col justify-between p-16 animate-slide-in-left">
-                <div className="relative z-10">
-                    <Link href="/" className="flex items-center gap-2 group w-fit">
-                        <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white premium-shadow transition-transform group-hover:rotate-6">
-                            <Rocket className="w-6 h-6" />
-                        </div>
-                        <span className="text-2xl font-black text-white tracking-tight">
-                            SkillMatch<span className="text-indigo-400">AI</span>
-                        </span>
-                    </Link>
-                </div>
-
-                <div className="relative z-10">
-                    <h1 className="text-5xl font-black text-white leading-tight mb-6">
-                        Welcome back to the <br />
-                        <span className="text-indigo-400">future of work.</span>
-                    </h1>
-                    <p className="text-slate-400 text-lg max-w-md leading-relaxed">
-                        Sign in to access your personalized job matches, track applications, and manage your professional profile.
-                    </p>
-                </div>
-
-                <div className="relative z-10 flex flex-col gap-8">
-                    <div className="flex -space-x-4">
-                        {[1, 2, 3, 4].map((i) => (
-                            <div key={i} className="w-12 h-12 rounded-full border-4 border-slate-900 bg-slate-800 flex items-center justify-center text-xs font-bold text-white">
-                                {String.fromCharCode(64 + i)}
-                            </div>
-                        ))}
-                        <div className="w-12 h-12 rounded-full border-4 border-slate-900 bg-indigo-600 flex items-center justify-center text-xs font-bold text-white">
-                            +50k
-                        </div>
-                    </div>
-                    <p className="text-slate-500 text-sm font-medium">Join 50,000+ professionals finding their dream roles.</p>
-                </div>
-
-                {/* Decorative background gradients */}
-                <div className="absolute top-0 right-0 w-full h-full">
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-600/20 rounded-full blur-[120px]"></div>
-                    <div className="absolute bottom-0 right-0 w-80 h-80 bg-blue-600/10 rounded-full blur-[80px]"></div>
-                </div>
-            </div>
-
-            {/* Right Side - Form */}
-            <div className="flex-1 flex flex-col justify-center items-center p-6 md:p-12 lg:p-24 relative animate-slide-in-right">
-                <div className="w-full max-w-sm">
-                    <div className="mb-10 text-center lg:text-left">
-                        <h2 className="text-3xl font-black text-slate-900 mb-2">Sign In</h2>
-                        <p className="text-slate-500 font-medium">Enter your credentials to continue</p>
-                    </div>
-
-                    <form className="space-y-6" onSubmit={handleEmailSignIn}>
-                        <div className="space-y-2">
-                            <label className="text-sm font-bold text-slate-700 uppercase tracking-wider">Email Address</label>
-                            <div className="relative">
-                                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                                <input
-                                    type="email"
-                                    placeholder="name@company.com"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all placeholder:text-slate-400 font-medium"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <div className="flex justify-between items-center">
-                                <label className="text-sm font-bold text-slate-700 uppercase tracking-wider">Password</label>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setShowResetModal(true);
-                                        setResetEmail(email); // Pre-fill if they already typed something
-                                    }}
-                                    className="text-xs font-bold text-indigo-600 hover:text-indigo-700 transition-colors"
-                                >
-                                    Forgot Password?
-                                </button>
-                            </div>
-                            <div className="relative">
-                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                                <input
-                                    type={showPassword ? "text" : "password"}
-                                    placeholder="••••••••"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    className="w-full pl-12 pr-12 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all placeholder:text-slate-400 font-medium"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-                                >
-                                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                                </button>
-                            </div>
-                        </div>
-
-                        {error && (
-                            <p className="text-sm text-red-500 font-medium">{error}</p>
-                        )}
-
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black hover:bg-slate-800 transition-all active:scale-95 shadow-xl shadow-slate-200 disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                            {loading ? "Signing in..." : "Sign In"}
-                        </button>
-                    </form>
-
-                    <div className="my-10 flex items-center gap-4">
-                        <div className="h-px bg-slate-100 flex-1"></div>
-                        <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Or continue with</span>
-                        <div className="h-px bg-slate-100 flex-1"></div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <button
-                            type="button"
-                            onClick={handleGoogleSignIn}
-                            disabled={loading}
-                            className="flex items-center justify-center gap-3 py-4 border border-slate-100 rounded-2xl hover:bg-slate-50 transition-colors font-bold text-slate-700 disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                            <Chrome className="w-5 h-5" /> Google
-                        </button>
-                        <button
-                            type="button"
-                            disabled
-                            className="flex items-center justify-center gap-3 py-4 border border-slate-100 rounded-2xl text-slate-400 cursor-not-allowed"
-                        >
-                            <Github className="w-5 h-5" /> GitHub
-                        </button>
-                    </div>
-
-                    <p className="mt-10 text-center text-slate-600 font-medium">
-                        Don&apos;t have an account?{" "}
-                        <Link href="/signup" className="text-indigo-600 font-bold hover:underline underline-offset-4">
-                            Create one for free
-                        </Link>
-                    </p>
-                </div>
-            </div>
-
-            {/* Forgot Password Modal */}
-            {showResetModal && (
-                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
-                    {/* Backdrop */}
-                    <div
-                        className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300"
-                        onClick={() => setShowResetModal(false)}
-                    ></div>
-
-                    {/* Modal Content */}
-                    <div className="relative w-full max-w-md bg-white rounded-[2.5rem] p-8 sm:p-10 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-300">
-                        <button
-                            onClick={() => setShowResetModal(false)}
-                            className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-full transition-all"
-                        >
-                            <X className="w-5 h-5" />
-                        </button>
-
-                        <div className="mb-8">
-                            <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center mb-6">
-                                <Lock className="w-7 h-7 text-indigo-600" />
-                            </div>
-                            <h3 className="text-2xl font-black text-slate-900 mb-2">Reset Password</h3>
-                            <p className="text-slate-500 font-medium leading-relaxed">
-                                Enter your email and we&apos;ll send you a link to reset your password.
-                            </p>
-                        </div>
-
-                        <form onSubmit={handleForgotPassword} className="space-y-6">
-                            <div className="space-y-2">
-                                <label className="text-sm font-bold text-slate-700 uppercase tracking-wider">Email Address</label>
-                                <div className="relative">
-                                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                                    <input
-                                        type="email"
-                                        required
-                                        placeholder="name@company.com"
-                                        value={resetEmail}
-                                        onChange={(e) => setResetEmail(e.target.value)}
-                                        className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all placeholder:text-slate-400 font-medium"
-                                    />
-                                </div>
-                            </div>
-
-                            {resetError && (
-                                <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-100 text-red-600 rounded-2xl text-sm font-bold animate-in fade-in slide-in-from-top-2">
-                                    <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                                    {resetError}
-                                </div>
-                            )}
-
-                            {resetSuccess && (
-                                <div className="flex items-center gap-3 p-4 bg-emerald-50 border border-emerald-100 text-emerald-600 rounded-2xl text-sm font-bold animate-in fade-in slide-in-from-top-2">
-                                    <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
-                                    {resetSuccess}
-                                </div>
-                            )}
-
-                            <button
-                                type="submit"
-                                disabled={resetLoading}
-                                className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black hover:bg-indigo-700 transition-all active:scale-95 shadow-xl shadow-indigo-100 flex items-center justify-center gap-3 disabled:opacity-70"
-                            >
-                                {resetLoading ? (
-                                    <>
-                                        <Loader2 className="w-5 h-5 animate-spin" />
-                                        Sending...
-                                    </>
-                                ) : (
-                                    "Send Reset Link"
-                                )}
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setShowResetModal(false)}
-                                className="w-full py-4 text-slate-500 font-bold hover:text-slate-900 transition-colors"
-                            >
-                                Cancel
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            )}
-        </div>
+  // Forward an incoming ?redirect= to the sign-up page so switching
+  // mid-flow doesn't lose the destination.
+  const [signupHref, setSignupHref] = useState("/signup");
+  useEffect(() => {
+    const target = safeRedirectPath(
+      new URLSearchParams(window.location.search).get("redirect")
     );
+    if (target !== "/") setSignupHref(`/signup?redirect=${encodeURIComponent(target)}`);
+  }, []);
+
+  // Forgot Password States
+  const [showResetModal, setShowResetModal] = useState(false);
+
+  const router = useRouter();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (failedAttempts < 3) return;
+    if (showResetModal) return;
+    setShowResetModal(true);
+    setFailedAttempts(0);
+  }, [failedAttempts, showResetModal]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  function showToast(message, type = "error") {
+    setToast({ message, type });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
+  }
+
+  // Avoid hydration mismatches caused by browser extensions mutating inputs
+  // before React hydrates (e.g., temp mail / password managers).
+  if (!mounted) {
+    return <div className="min-h-screen bg-white" />;
+  }
+
+  const handleEmailSignIn = async (event) => {
+    event.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const result = await login(email, password);
+      if (!result.success) {
+        devWarn("Invalid sign-in credentials");
+        setFailedAttempts((c) => c + 1);
+        setError(result.message);
+        showToast(result.message);
+        return;
+      }
+      sessionStorage.setItem("showWelcome", "1");
+      setFailedAttempts(0);
+      router.push(postLoginPath());
+    } catch (err) {
+      safeError("Email sign in error", err);
+      setError("Failed to sign in");
+      showToast("Failed to sign in");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-white">
+      {toast && (
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[350] w-[calc(100%-2rem)] max-w-lg">
+          <div
+            className={`animate-fade-in rounded-2xl px-4 py-3 text-sm font-semibold shadow-lg border backdrop-blur bg-white/90 ${
+              toast.type === "success"
+                ? "border-emerald-200 text-emerald-700"
+                : "border-red-200 text-red-700"
+            }`}
+            role="status"
+            aria-live="polite"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <span>{toast.message}</span>
+              <button
+                type="button"
+                onClick={() => setToast(null)}
+                className="text-slate-400 hover:text-slate-700 transition-colors"
+                aria-label="Dismiss"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <AuthShell
+        heading="Welcome back!"
+        subheading="Enter your registered email address and password to sign in."
+        panelTitle={
+          <>
+            The future of work is{" "}
+            <span className="text-indigo-600">skill-verified.</span>
+          </>
+        }
+        panelCaption={
+          <>
+            One account for <b className="text-slate-700">candidates, recruiters and admins</b>{" "}
+            — your progress follows you across the whole platform.
+          </>
+        }
+      >
+        <form
+          onSubmit={handleEmailSignIn}
+          className="animate-card-rise flex flex-col gap-5"
+          style={{ animationDelay: "120ms" }}
+        >
+          <div>
+            <label
+              htmlFor="email"
+              className="block text-sm font-semibold text-slate-700 mb-1.5"
+            >
+              Email
+            </label>
+            <div className="relative">
+              <Mail
+                className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                placeholder="name@company.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setActiveDemo(null);
+                }}
+                className={`${inputClass} pl-11`}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="password"
+              className="block text-sm font-semibold text-slate-700 mb-1.5"
+            >
+              Password
+            </label>
+            <div className="relative">
+              <Lock
+                className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setActiveDemo(null);
+                }}
+                className={`${inputClass} pl-11 pr-11`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-600 transition-colors"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="animate-fade-in text-sm text-red-500 font-medium"
+            >
+              {error}
+            </p>
+          )}
+
+          <div className="flex items-center justify-between">
+            <label className="flex items-center gap-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                className="w-4 h-4 rounded border-slate-300 text-indigo-600 accent-indigo-600 focus:ring-indigo-500"
+              />
+              <span className="text-sm text-slate-600">Remember me</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowResetModal(true)}
+              className="text-sm font-semibold text-indigo-600 hover:underline underline-offset-4"
+            >
+              Forgot password?
+            </button>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full h-12 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 hover:bg-indigo-700 hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 flex items-center justify-center gap-2"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                Signing in…
+              </>
+            ) : (
+              "Sign in"
+            )}
+          </button>
+        </form>
+
+        <p className="animate-fade-up text-center text-sm text-slate-500 mt-5">
+          Don&apos;t have an account?{" "}
+          <Link
+            href={signupHref}
+            className="font-semibold text-indigo-600 hover:underline underline-offset-4"
+          >
+            Create one for free
+          </Link>
+        </p>
+
+        {/* Quick Access */}
+        <div
+          className="animate-card-rise mt-7"
+          style={{ animationDelay: "200ms" }}
+        >
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2.5">
+            Demo accounts — one tap to fill
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              {
+                role: "Admin",
+                email: "admin@manager.com",
+                password: "admin@manager.com",
+                icon: Shield,
+              },
+              {
+                role: "Recruiter",
+                email: "diptesemon@gmail.com",
+                password: "diptesemon@gmail.com",
+                icon: Briefcase,
+              },
+              {
+                role: "Candidate",
+                email: "dipteskundu6@gmail.com",
+                password: "dipteskundu6@gmail.com",
+                icon: User,
+              },
+            ].map(({ role: r, email: e, password: p, icon: Icon }) => {
+              const isActive = activeDemo === r;
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => {
+                    setEmail(e);
+                    setPassword(p);
+                    setActiveDemo(r);
+                  }}
+                  className={`flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl border transition-all ${
+                    isActive
+                      ? "border-indigo-600 bg-indigo-600 text-white shadow-md shadow-indigo-600/25 scale-[1.03]"
+                      : "border-slate-100 bg-slate-50 text-slate-500 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
+                  }`}
+                >
+                  <Icon
+                    className={`w-3.5 h-3.5 transition-transform ${
+                      isActive ? "scale-110" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="text-[10px] font-bold flex items-center gap-1">
+                    {r}
+                    {isActive && (
+                      <Check
+                        className="w-3 h-3 animate-fade-in"
+                        strokeWidth={3}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </AuthShell>
+
+      {/* ── Forgot Password Modal ── */}
+      {showResetModal && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+          <div
+            className="animate-fade-in absolute inset-0 bg-slate-900/70 backdrop-blur-sm"
+            onClick={() => setShowResetModal(false)}
+          />
+          <div className="animate-scale-in relative w-full max-w-md bg-white rounded-3xl p-8 shadow-2xl border border-slate-100">
+            <button
+              onClick={() => setShowResetModal(false)}
+              className="absolute top-5 right-5 p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-full transition-all"
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+
+            <div className="mb-6">
+              <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center mb-4">
+                <Lock className="w-6 h-6 text-indigo-600" aria-hidden="true" />
+              </div>
+              <h3 className="text-xl font-black text-slate-900 mb-1">
+                Reset password
+              </h3>
+              <p className="text-slate-500 text-sm leading-relaxed">
+                Password reset links aren&apos;t available yet. Email{" "}
+                <a
+                  href="mailto:support@jobmatch.ai"
+                  className="font-semibold text-indigo-600 hover:underline"
+                >
+                  support@jobmatch.ai
+                </a>{" "}
+                and we&apos;ll help you regain access.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowResetModal(false)}
+              className="w-full py-3.5 bg-indigo-600 text-white rounded-2xl font-bold text-sm hover:bg-indigo-700 active:scale-95 transition-all"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

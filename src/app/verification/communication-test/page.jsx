@@ -1,17 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../lib/AuthContext";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Clock, Send, ShieldAlert, CheckCircle2, MessageCircle } from "lucide-react";
-import { API_BASE } from "../../lib/apiClient";
+import { apiFetch } from "../../lib/apiClient";
 
 export default function CommunicationTestPage() {
   const { user, isAuthenticated, loading } = useAuth();
   const router = useRouter();
-  const apiBase = API_BASE;
 
   const [pageStatus, setPageStatus] = useState("loading"); // loading, testing, submitting, result, error, verified
   const [sessionId, setSessionId] = useState(null);
@@ -27,22 +26,15 @@ export default function CommunicationTestPage() {
 
   const formatTime = (s) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
 
-  // Redirect if not authenticated
-  useEffect(() => {
-    if (!loading && !isAuthenticated) router.push("/signin");
-  }, [loading, isAuthenticated, router]);
+  const startSession = useCallback(async () => {
+    if (!user?.uid) return;
 
-  // Start the test session on mount
-  useEffect(() => {
-    if (!loading && isAuthenticated && user) {
-      startSession();
-    }
-  }, [loading, isAuthenticated, user]); // eslint-disable-next-line react-hooks/exhaustive-deps
-
-  const startSession = async () => {
     setPageStatus("loading");
+    setErrorMsg("");
+    setWarnMsg("");
+
     try {
-      const res = await fetch(`${apiBase}/api/verification/communication/start`, {
+      const res = await apiFetch(`/api/verification/communication/start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ candidateId: user.uid }),
@@ -77,16 +69,30 @@ export default function CommunicationTestPage() {
       setErrorMsg("Network error. Please reload and try again.");
       setPageStatus("error");
     }
-  };
+  }, [user]);
 
-  const handleSubmit = async () => {
+  // Redirect if not authenticated
+  useEffect(() => {
+    if (!loading && !isAuthenticated) router.push("/signin");
+  }, [loading, isAuthenticated, router]);
+
+  // Start the test session on mount
+  useEffect(() => {
+    if (!loading && isAuthenticated) {
+      startSession();
+    }
+  }, [isAuthenticated, loading, startSession]);
+
+  const handleSubmit = useCallback(async () => {
+    if (!sessionId) return;
+
     setPageStatus("submitting");
     const formattedAnswers = Object.entries(answers).map(([questionId, answer]) => ({
       questionId,
-      answer: answer.trim(),
+      answer: String(answer || "").trim(),
     }));
     try {
-      const res = await fetch(`${apiBase}/api/verification/communication/submit`, {
+      const res = await apiFetch(`/api/verification/communication/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sessionId, answers: formattedAnswers }),
@@ -104,18 +110,23 @@ export default function CommunicationTestPage() {
       setErrorMsg("Network error while submitting.");
       setPageStatus("error");
     }
-  };
+  }, [answers, sessionId]);
+
+  const handleSubmitRef = useRef(handleSubmit);
+  useEffect(() => {
+    handleSubmitRef.current = handleSubmit;
+  }, [handleSubmit]);
 
   // Timer countdown
   useEffect(() => {
     if (pageStatus !== "testing") return;
     if (timeLeft <= 0) {
-      handleSubmit();
+      handleSubmitRef.current();
       return;
     }
     const id = setInterval(() => setTimeLeft((t) => t - 1), 1000);
     return () => clearInterval(id);
-  }, [pageStatus, timeLeft]); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageStatus, timeLeft]);
 
   // Anti-cheating tab visibility
   useEffect(() => {

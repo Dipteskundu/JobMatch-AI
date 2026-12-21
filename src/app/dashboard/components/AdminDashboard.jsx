@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import Skeleton from "../../components/common/Skeleton";
 import { useScrollReveal } from "../../lib/useScrollReveal";
+import { AdminGrowthChart, AdminStatsChart } from "./DashboardCharts";
+import api, { API_BASE } from "../../lib/apiClient";
 
 function StatCard({ label, value, icon: Icon, color, bg }) {
     return (
@@ -29,10 +31,10 @@ export default function AdminDashboard({ user, data, loading }) {
     const revealRef = useScrollReveal();
 
     const stats = [
-        { label: "Total Users",       value: data?.stats?.totalUsers        ?? "—", icon: Users,     color: "text-indigo-600", bg: "bg-indigo-50" },
-        { label: "Active Jobs",       value: data?.stats?.totalJobs         ?? "—", icon: Briefcase, color: "text-blue-600",   bg: "bg-blue-50" },
-        { label: "Applications",      value: data?.stats?.totalApplications ?? "—", icon: TrendingUp,color: "text-emerald-600",bg: "bg-emerald-50" },
-        { label: "Companies",         value: data?.stats?.totalCompanies    ?? "—", icon: Building2, color: "text-amber-600",  bg: "bg-amber-50" },
+        { label: "Total Users",       value: data?.stats?.totalUsers        ?? "\u2014", icon: Users,     color: "text-indigo-600", bg: "bg-indigo-50" },
+        { label: "Active Jobs",       value: data?.stats?.totalJobs         ?? "\u2014", icon: Briefcase, color: "text-blue-600",   bg: "bg-blue-50" },
+        { label: "Applications",      value: data?.stats?.totalApplications ?? "\u2014", icon: TrendingUp,color: "text-emerald-600",bg: "bg-emerald-50" },
+        { label: "Companies",         value: data?.stats?.totalCompanies    ?? "\u2014", icon: Building2, color: "text-amber-600",  bg: "bg-amber-50" },
     ];
 
     if (loading) {
@@ -68,6 +70,35 @@ export default function AdminDashboard({ user, data, loading }) {
         setTimeout(() => setActionMsg(null), 3000);
     };
 
+    const handleJobAction = async (jobId, action) => {
+        try {
+            let res;
+            if (action === "approve") {
+                res = await api.put(`/api/admin/jobs/${jobId}/approve`);
+            } else if (action === "reject") {
+                res = await api.put(`/api/admin/jobs/${jobId}/reject`);
+            } else if (action === "delete") {
+                res = await api.delete(`/api/admin/jobs/${jobId}`);
+            }
+ 
+            const result = res.data;
+
+            if (result.success) {
+                setActionMsg({ jobId, action });
+                setTimeout(() => setActionMsg(null), 3000);
+                // Refresh data if possible or update local state
+                // Since data is passed as prop, we might need to tell parent to refresh
+                // For now, localized message is enough, user can refresh or we skip manual update
+                window.location.reload(); 
+            } else {
+                alert(result.message || "Action failed");
+            }
+        } catch (error) {
+            console.error("Job action error:", error);
+            alert("An error occurred");
+        }
+    };
+
     const growthData = data?.growth || [
         { month: "Jan", users: 400 },
         { month: "Feb", users: 600 },
@@ -92,9 +123,9 @@ export default function AdminDashboard({ user, data, loading }) {
                 <div
                     role="alert"
                     aria-live="polite"
-                    className={`fixed top-6 right-6 z-50 px-5 py-3.5 rounded-xl shadow-lg font-semibold text-sm text-white ${actionMsg.action === "ban" ? "bg-red-600" : "bg-emerald-600"}`}
+                    className={`fixed top-6 right-6 z-50 px-5 py-3.5 rounded-xl shadow-lg font-semibold text-sm text-white ${actionMsg.action === "ban" || actionMsg.action === "reject" || actionMsg.action === "delete" ? "bg-red-600" : "bg-emerald-600"}`}
                 >
-                    User {actionMsg.action === "ban" ? "banned" : "activated"} successfully.
+                    {actionMsg.jobId ? `Job ${actionMsg.action}d successfully.` : `User ${actionMsg.action === "ban" ? "banned" : "activated"} successfully.`}
                 </div>
             )}
 
@@ -106,7 +137,7 @@ export default function AdminDashboard({ user, data, loading }) {
                         <span className="text-emerald-400 text-xs font-semibold uppercase tracking-wider">Admin Control Panel</span>
                     </div>
                     <h2 className="text-white font-bold text-lg">Platform Overview</h2>
-                    <p className="text-slate-400 text-sm mt-0.5">Full visibility and control of the SkillMatch AI platform.</p>
+                    <p className="text-slate-400 text-sm mt-0.5">Full visibility and control of the JobMatch AI platform.</p>
                 </div>
                 <div className="inline-flex items-center gap-2 bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 px-4 py-2 rounded-xl text-sm font-semibold shrink-0">
                     <CheckCircle className="w-4 h-4" aria-hidden="true" />
@@ -118,6 +149,14 @@ export default function AdminDashboard({ user, data, loading }) {
             <section aria-label="Platform stats" className="reveal delay-100">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     {stats.map(s => <StatCard key={s.label} {...s} />)}
+                </div>
+            </section>
+
+            {/* Charts */}
+            <section aria-label="Platform charts" className="reveal delay-75">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <AdminGrowthChart growth={data?.growth} />
+                    <AdminStatsChart stats={data?.stats} />
                 </div>
             </section>
 
@@ -194,40 +233,43 @@ export default function AdminDashboard({ user, data, loading }) {
                         </div>
                     </section>
 
-                    {/* Recent Jobs */}
-                    <section aria-labelledby="jobs-heading">
-                        <h2 id="jobs-heading" className="text-lg font-bold text-slate-900 flex items-center gap-2 mb-4">
-                            <Briefcase className="w-5 h-5 text-blue-500" aria-hidden="true" />
-                            Recent Job Posts
-                        </h2>
-                        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-                            {(data?.recentJobs || []).length > 0 ? (
-                                <ul role="list" className="divide-y divide-slate-100">
-                                    {data.recentJobs.map((job, i) => (
-                                        <li key={i} className="flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors">
-                                            <div className="min-w-0">
-                                                <p className="font-semibold text-slate-800 text-sm truncate">{job.title}</p>
-                                                <p className="text-xs text-slate-400 mt-0.5">{job.company} · {job.location}</p>
-                                            </div>
-                                            <div className="flex items-center gap-2 shrink-0 ml-3">
-                                                <span className="text-xs font-semibold px-2.5 py-1 bg-emerald-100 text-emerald-700 rounded-lg">Active</span>
-                                                <button
-                                                    aria-label={`Remove job: ${job.title}`}
-                                                    className="w-8 h-8 flex items-center justify-center bg-red-50 text-red-400 rounded-lg hover:bg-red-500 hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-red-400"
-                                                >
-                                                    <ShieldX className="w-4 h-4" aria-hidden="true" />
-                                                </button>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : (
-                                <div className="py-10 text-center">
-                                    <p className="text-slate-400 text-sm">No job posts found.</p>
-                                </div>
-                            )}
-                        </div>
-                    </section>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        {/* Pending Approvals Link */}
+                        <a href="/admin/pending-approvals" className="bg-white rounded-2xl border border-emerald-200 p-5 hover:-translate-y-1 transition-transform group flex flex-col justify-between h-32 premium-shadow block">
+                            <div>
+                                <ShieldCheck className="w-6 h-6 text-emerald-500 mb-2" />
+                                <h3 className="font-bold text-slate-900">Pending Approvals</h3>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-sm font-semibold text-emerald-600">{data?.pendingJobs?.length || 0} tasks</span>
+                                <ChevronRight className="w-4 h-4 text-emerald-400 group-hover:text-emerald-600 transition-colors" />
+                            </div>
+                        </a>
+
+                        {/* Deletion Requests Link */}
+                        <a href="/admin/deletion-requests" className="bg-white rounded-2xl border border-amber-200 p-5 hover:-translate-y-1 transition-transform group flex flex-col justify-between h-32 premium-shadow block">
+                            <div>
+                                <AlertTriangle className="w-6 h-6 text-amber-500 mb-2" />
+                                <h3 className="font-bold text-slate-900">Deletion Requests</h3>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-sm font-semibold text-amber-600">{data?.deleteRequests?.length || 0} reviews</span>
+                                <ChevronRight className="w-4 h-4 text-amber-400 group-hover:text-amber-600 transition-colors" />
+                            </div>
+                        </a>
+
+                        {/* Approved Jobs Link */}
+                        <a href="/admin/approved-jobs" className="bg-white rounded-2xl border border-blue-200 p-5 hover:-translate-y-1 transition-transform group flex flex-col justify-between h-32 premium-shadow block">
+                            <div>
+                                <Briefcase className="w-6 h-6 text-blue-500 mb-2" />
+                                <h3 className="font-bold text-slate-900">Approved Jobs</h3>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-sm font-semibold text-blue-600">Active Directory</span>
+                                <ChevronRight className="w-4 h-4 text-blue-400 group-hover:text-blue-600 transition-colors" />
+                            </div>
+                        </a>
+                    </div>
                 </div>
 
                 {/* Sidebar */}
@@ -285,8 +327,7 @@ export default function AdminDashboard({ user, data, loading }) {
                                 {[
                                     { label: "View All Users",     href: "/admin/users" },
                                     { label: "Manage Job Posts",   href: "/admin/jobs" },
-                                    { label: "Platform Reports",   href: "/admin/reports" },
-                                    { label: "Security Settings",  href: "/admin/security" },
+                                    
                                 ].map(({ label, href }) => (
                                     <li key={label}>
                                         <a

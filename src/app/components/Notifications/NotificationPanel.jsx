@@ -12,13 +12,23 @@ import {
   Star,
   Award,
   XCircle,
+  Calendar,
 } from "lucide-react";
-import { ref, onChildAdded } from "firebase/database";
-import { rtdb } from "../../lib/firebaseClient";
-import { API_BASE } from "../../lib/apiClient";
+import api from "../../lib/apiClient";
+import { safeError } from "../../lib/logger";
 
 const TYPE_CONFIG = {
   application_viewed: { icon: Eye, color: "text-blue-500", bg: "bg-blue-50" },
+  application_status: {
+    icon: CheckCircle,
+    color: "text-indigo-500",
+    bg: "bg-indigo-50",
+  },
+  interview_scheduled: {
+    icon: Calendar,
+    color: "text-green-500",
+    bg: "bg-green-50",
+  },
   status_shortlisted: {
     icon: Star,
     color: "text-emerald-500",
@@ -67,7 +77,7 @@ function NotificationItem({ notif, onRead }) {
                 hour: "2-digit",
                 minute: "2-digit",
               })
-            : "—"}
+            : "\u2014"}
         </p>
       </div>
       {!notif.read && (
@@ -87,8 +97,6 @@ export default function NotificationPanel({
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  const apiBase = API_BASE;
-
   // Derive unreadCount directly during render, no effect needed
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -96,13 +104,10 @@ export default function NotificationPanel({
     if (!uid) return;
     let mounted = true;
 
-    fetch(new URL(`/api/notifications/${uid}`, apiBase).toString())
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((json) => {
+    api.get(`/api/notifications/${uid}`)
+      .then((res) => {
         if (!mounted) return;
+        const json = res.data;
         if (json.success && json.data) {
           const fetchedNotifs = json.data.notifications || [];
           setNotifications(fetchedNotifs);
@@ -111,49 +116,18 @@ export default function NotificationPanel({
           }
         }
       })
-      .catch((err) => console.error("Failed to fetch notifications:", err))
+      .catch((err) => {
+        // Avoid repeated noisy logs when the backend is offline in dev.
+        safeError("Failed to fetch notifications", err);
+      })
       .finally(() => {
         if (mounted) setLoading(false);
       });
 
-    if (!rtdb) {
-      return () => {
-        mounted = false;
-      };
-    }
-
-    const notifRef = ref(rtdb, `notifications/${uid}`);
-    const unsubscribe = onChildAdded(notifRef, (snapshot) => {
-      if (!mounted) return;
-      const newNotif = snapshot.val();
-      if (!newNotif) return;
-
-      setNotifications((prev) => {
-        const isDuplicate = prev.some(
-          (n) =>
-            n.message === newNotif.message &&
-            Math.abs(
-              new Date(n.createdAt).getTime() -
-                new Date(newNotif.createdAt).getTime(),
-            ) < 10000,
-        );
-
-        if (isDuplicate) return prev;
-
-        // Safely update parent state without triggering synchronous cascading renders
-        if (!newNotif.read && setParentUnreadCount) {
-          setTimeout(() => setParentUnreadCount((c) => c + 1), 0);
-        }
-
-        return [newNotif, ...prev];
-      });
-    });
-
     return () => {
       mounted = false;
-      if (typeof unsubscribe === "function") unsubscribe();
     };
-  }, [uid, apiBase, setParentUnreadCount]);
+  }, [uid, setParentUnreadCount]);
 
   async function handleNotificationClick(notif) {
     const id = notif._id || notif.id;
@@ -167,11 +141,8 @@ export default function NotificationPanel({
     // Only mark as read if it's currently unread
     if (!notif.read) {
       try {
-        const res = await fetch(
-          new URL(`/api/notifications/${id}/read`, apiBase).toString(),
-          { method: "PATCH" },
-        );
-        const json = await res.json();
+        const res = await api.patch(`/api/notifications/${id}/read`);
+        const json = res.data;
         if (json.success) {
           setNotifications((prev) =>
             prev.map((n) =>
@@ -183,18 +154,15 @@ export default function NotificationPanel({
           }
         }
       } catch (err) {
-        console.error("Failed to mark notification as read:", err);
+        safeError("Failed to mark notification as read", err);
       }
     }
   }
 
   async function markAllRead() {
     try {
-      const res = await fetch(
-        new URL(`/api/notifications/read-all/${uid}`, apiBase).toString(),
-        { method: "PATCH" },
-      );
-      const json = await res.json();
+      const res = await api.patch(`/api/notifications/read-all/${uid}`);
+      const json = res.data;
       if (json.success) {
         setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
         if (setParentUnreadCount) {
@@ -202,7 +170,7 @@ export default function NotificationPanel({
         }
       }
     } catch (err) {
-      console.error("Failed to mark all as read:", err);
+      safeError("Failed to mark all as read", err);
     }
   }
 

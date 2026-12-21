@@ -12,7 +12,7 @@ export default function Footer() {
             <Link href="/" className="flex items-center gap-2">
 
               <span className="text-xl font-black text-slate-900 tracking-tight">
-                SkillMatch<span className="text-indigo-600">AI</span>
+                JobMatch<span className="text-indigo-600">AI</span>
               </span>
             </Link>
             <p className="text-slate-500 text-[15px] leading-relaxed max-w-xs">
@@ -65,6 +65,7 @@ export default function Footer() {
                 <input
                   type="email"
                   placeholder="Your email address"
+                  suppressHydrationWarning
                   className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                 />
               </div>
@@ -76,8 +77,8 @@ export default function Footer() {
         </div>
 
         <div className="mt-20 pt-8 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-slate-400 text-sm">
-            © {new Date().getFullYear()} SkillMatch AI. All rights reserved.
+          <p className="text-slate-400 text-sm" suppressHydrationWarning>
+            © {new Date().getFullYear()} JobMatch AI. All rights reserved.
           </p>
           <div className="flex gap-8">
             <Link href="/privacy" className="text-slate-400 hover:text-slate-600 text-sm">Privacy Policy</Link>

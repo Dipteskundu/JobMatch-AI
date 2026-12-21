@@ -16,11 +16,11 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { ref, onValue } from "firebase/database";
-import { rtdb } from "../../lib/firebaseClient";
 import Skeleton from "../../components/common/Skeleton";
 import { useScrollReveal } from "../../lib/useScrollReveal";
-import { API_BASE } from "../../lib/apiClient";
+import { RecruiterPipelineChart, RecruiterJobsChart } from "./DashboardCharts";
+import api, { API_BASE } from "../../lib/apiClient";
+import { safeError } from "../../lib/logger";
 
 function StatCard({ label, value, icon: Icon, color, bg }) {
   return (
@@ -39,7 +39,6 @@ function StatCard({ label, value, icon: Icon, color, bg }) {
 }
 
 export default function RecruiterDashboard({ user, data, loading }) {
-  const [liveApplicantCounts, setLiveApplicantCounts] = useState({});
   const [showPostJob, setShowPostJob] = useState(false);
   const [jobForm, setJobForm] = useState({
     title: "",
@@ -49,24 +48,16 @@ export default function RecruiterDashboard({ user, data, loading }) {
     experienceLevel: "",
     employmentType: "",
     skills: "",
+    description: "",
+    responsibilities: "",
+    vacancies: "",
+    deadline: "",
   });
   const [posting, setPosting] = useState(false);
   const [postMsg, setPostMsg] = useState(null);
   const revealRef = useScrollReveal();
 
-  useEffect(() => {
-    if (!data?.jobs || !rtdb) return;
-    const unsubscribes = data.jobs.map((job) => {
-      const countRef = ref(rtdb, `jobApplicants/${job._id}`);
-      return onValue(countRef, (snapshot) => {
-        const val = snapshot.val();
-        if (val?.count !== undefined) {
-          setLiveApplicantCounts((prev) => ({ ...prev, [job._id]: val.count }));
-        }
-      });
-    });
-    return () => unsubscribes.forEach((u) => u());
-  }, [data?.jobs]);
+  // Debug: Check if user data is available
 
   if (loading) {
     return (
@@ -134,19 +125,39 @@ export default function RecruiterDashboard({ user, data, loading }) {
   const handlePostJob = async (e) => {
     e.preventDefault();
     setPosting(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/jobs`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...jobForm,
-          skills: jobForm.skills
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean),
-        }),
+
+    // Debug logging
+
+    // Check if user UID exists
+    if (!user?.uid) {
+      safeError("No user UID available!", null);
+      setPostMsg({
+        type: "error",
+        text: "User not authenticated. Please refresh and try again.",
       });
-      const result = await res.json();
+      setPosting(false);
+      return;
+    }
+
+    try {
+      const jobData = {
+        ...jobForm,
+        skills: jobForm.skills
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        responsibilities: jobForm.responsibilities
+          .split("\n")
+          .map((r) => r.trim())
+          .filter(Boolean),
+        vacancies: jobForm.vacancies ? parseInt(jobForm.vacancies, 10) : null,
+        postedBy: user?.uid,
+      };
+
+
+      const res = await api.post("/api/jobs", jobData);
+      const result = res.data;
+
       if (result.success) {
         setPostMsg({ type: "success", text: "Job posted successfully." });
         setJobForm({
@@ -157,19 +168,31 @@ export default function RecruiterDashboard({ user, data, loading }) {
           experienceLevel: "",
           employmentType: "",
           skills: "",
+          description: "",
+          responsibilities: "",
+          vacancies: "",
+          deadline: "",
         });
         setShowPostJob(false);
+
+        // Refresh dashboard data to update stats
+        window.location.reload();
       } else {
         setPostMsg({
           type: "error",
           text: result.message || "Failed to post job.",
         });
       }
-    } catch {
+    } catch (error) {
+      safeError("Job posting error", error);
       setPostMsg({ type: "error", text: "Network error. Please try again." });
     }
     setPosting(false);
     setTimeout(() => setPostMsg(null), 4000);
+  };
+
+  const handleContact = (email) => {
+    window.location.href = `mailto:${email}`;
   };
 
   const handleStatusChange = async (appId, newStatus) => {
@@ -179,13 +202,9 @@ export default function RecruiterDashboard({ user, data, loading }) {
       if (feedback === null) return;
     }
     try {
-      await fetch(`${API_BASE}/api/applications/${appId}/status`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus, feedback }),
-      });
+      await api.put(`/api/applications/${appId}/status`, { status: newStatus, feedback });
     } catch (err) {
-      console.error("Status update failed:", err);
+      safeError("Status update failed", err);
     }
   };
 
@@ -218,129 +237,13 @@ export default function RecruiterDashboard({ user, data, loading }) {
         </div>
       </section>
 
-      {/* Post Job Banner */}
-      <div className="reveal delay-100 bg-indigo-600 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-white font-bold text-lg">Post a New Job</h2>
-          <p className="text-indigo-200 text-sm mt-0.5">
-            Reach thousands of qualified candidates instantly.
-          </p>
+      {/* Charts */}
+      <section aria-label="Pipeline charts" className="reveal delay-75">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <RecruiterPipelineChart stats={data?.stats} />
+          <RecruiterJobsChart jobs={data?.jobs} />
         </div>
-        <button
-          onClick={() => setShowPostJob(!showPostJob)}
-          aria-expanded={showPostJob}
-          aria-controls="post-job-form"
-          className="inline-flex items-center gap-2 bg-white text-indigo-700 px-5 py-2.5 rounded-xl font-semibold text-sm hover:bg-indigo-50 transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-indigo-600 shrink-0"
-        >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          {showPostJob ? "Cancel" : "Post Job"}
-        </button>
-      </div>
-
-      {/* Post Job Form */}
-      {showPostJob && (
-        <div
-          id="post-job-form"
-          className="bg-white rounded-2xl border border-slate-200 p-6"
-        >
-          <h3 className="font-bold text-slate-900 mb-5">Job Details</h3>
-          <form
-            onSubmit={handlePostJob}
-            className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-          >
-            {[
-              {
-                label: "Job Title",
-                key: "title",
-                placeholder: "e.g. Senior React Developer",
-                required: true,
-              },
-              {
-                label: "Company",
-                key: "company",
-                placeholder: "e.g. Google",
-                required: true,
-              },
-              {
-                label: "Location",
-                key: "location",
-                placeholder: "e.g. Remote / New York",
-                required: true,
-              },
-              {
-                label: "Salary Range",
-                key: "salaryRange",
-                placeholder: "e.g. $80k – $120k",
-              },
-              {
-                label: "Experience Level",
-                key: "experienceLevel",
-                placeholder: "e.g. Mid-level",
-              },
-              {
-                label: "Employment Type",
-                key: "employmentType",
-                placeholder: "e.g. Full-time",
-              },
-            ].map(({ label, key, placeholder, required }) => (
-              <div key={key}>
-                <label
-                  htmlFor={`job-${key}`}
-                  className="block text-xs font-semibold text-slate-600 mb-1.5"
-                >
-                  {label}
-                  {required && (
-                    <span className="text-red-500 ml-0.5" aria-hidden="true">
-                      *
-                    </span>
-                  )}
-                </label>
-                <input
-                  id={`job-${key}`}
-                  type="text"
-                  placeholder={placeholder}
-                  value={jobForm[key]}
-                  onChange={(e) =>
-                    setJobForm((f) => ({ ...f, [key]: e.target.value }))
-                  }
-                  required={required}
-                  className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all"
-                />
-              </div>
-            ))}
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="job-skills"
-                className="block text-xs font-semibold text-slate-600 mb-1.5"
-              >
-                Required Skills{" "}
-                <span className="text-slate-400 font-normal">
-                  (comma-separated)
-                </span>
-              </label>
-              <input
-                id="job-skills"
-                type="text"
-                placeholder="e.g. React, Node.js, TypeScript"
-                value={jobForm.skills}
-                onChange={(e) =>
-                  setJobForm((f) => ({ ...f, skills: e.target.value }))
-                }
-                className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <button
-                type="submit"
-                disabled={posting}
-                className="w-full bg-indigo-600 text-white py-3 rounded-xl font-semibold text-sm hover:bg-indigo-700 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60"
-              >
-                {posting ? "Posting..." : "Post Job"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Applicants */}
@@ -398,7 +301,10 @@ export default function RecruiterDashboard({ user, data, loading }) {
                           <option value="rejected">Rejected</option>
                           <option value="selected">Selected</option>
                         </select>
-                        <button className="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-indigo-50 hover:text-indigo-600 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                        <button
+                          onClick={() => handleContact(app.email)}
+                          className="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-indigo-50 hover:text-indigo-600 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                        >
                           <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                           Contact
                         </button>
@@ -485,9 +391,7 @@ export default function RecruiterDashboard({ user, data, loading }) {
                         {job.title}
                       </p>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        {liveApplicantCounts[job._id] ??
-                          job.applicantsCount ??
-                          0}{" "}
+                        {job.applicantsCount ?? 0}{" "}
                         applicants
                       </p>
                     </div>
