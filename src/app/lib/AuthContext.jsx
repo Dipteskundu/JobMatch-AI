@@ -77,9 +77,9 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const register = async (email, password, role = "candidate", displayName = "") => {
+  const register = async (email, password, role = "candidate", displayName = "", nationalId = "", businessLicense = "") => {
     try {
-      const res = await api.post("/api/auth/register", { email, password, role, displayName });
+      const res = await api.post("/api/auth/register", { email, password, role, displayName, nationalId, businessLicense });
       if (!res.data?.success || !res.data.token) {
         return { success: false, message: res.data?.message || "Registration failed" };
       }

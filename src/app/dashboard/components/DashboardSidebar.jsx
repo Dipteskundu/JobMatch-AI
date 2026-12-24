@@ -46,13 +46,13 @@ const NAV_BY_ROLE = {
     { label: "Deletion Requests",   href: "/admin/deletion-requests",           icon: AlertTriangle },
     { label: "Approved Jobs",       href: "/admin/approved-jobs",               icon: Briefcase },
     { label: "Users",               href: "/admin/users",                       icon: Users },
-    { label: "Learning Content",    href: "/dashboard/admin/learning/paths",    icon: BarChart2 },
   ],
 };
 
 const ROLE_COLOR = {
   candidate: { badge: "bg-indigo-100 text-indigo-700", dot: "bg-indigo-500" },
   recruiter: { badge: "bg-blue-100 text-blue-700",     dot: "bg-blue-500" },
+  recruiterVerified: { badge: "bg-emerald-100 text-emerald-700", dot: "bg-emerald-500" },
   admin:     { badge: "bg-amber-100 text-amber-700",   dot: "bg-amber-500" },
 };
 
@@ -182,7 +182,11 @@ export default function DashboardSidebar({
   const { user, logout } = useAuth();
 
   const navItems = NAV_BY_ROLE[role] || NAV_BY_ROLE.candidate;
-  const colors = ROLE_COLOR[role] || ROLE_COLOR.candidate;
+  // Check if recruiter is verified for color badge
+  const isRecruiterVerified = user?.role === "recruiter" && user?.isRecruiterVerified;
+  const colors = isRecruiterVerified 
+    ? ROLE_COLOR.recruiterVerified 
+    : (ROLE_COLOR[role] || ROLE_COLOR.candidate);
   const displayName = user?.displayName || user?.email?.split("@")[0] || "User";
   const roleLabel = role.charAt(0).toUpperCase() + role.slice(1);
 

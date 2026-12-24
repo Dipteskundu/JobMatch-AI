@@ -8,7 +8,7 @@ const configPath = path.resolve(
   "../../../next.config.mjs",
 );
 
-function loadProductionConfig(apiBaseUrl) {
+function loadProductionRewrites(apiBaseUrl) {
   const env = { ...process.env, NODE_ENV: "production" };
   if (apiBaseUrl === undefined) {
     delete env.NEXT_PUBLIC_API_BASE_URL;
@@ -17,8 +17,8 @@ function loadProductionConfig(apiBaseUrl) {
   }
 
   const script = [
-    `await import(${JSON.stringify(pathToFileURL(configPath).href)});`,
-    "console.log('config loaded');",
+    `const { default: config } = await import(${JSON.stringify(pathToFileURL(configPath).href)});`,
+    "console.log(JSON.stringify(await config.rewrites()));",
   ].join("\n");
 
   return spawnSync(process.execPath, ["--input-type=module", "-e", script], {
@@ -27,12 +27,17 @@ function loadProductionConfig(apiBaseUrl) {
   });
 }
 
-describe("production API configuration", () => {
-  it("accepts a configured HTTPS backend origin", () => {
-    const result = loadProductionConfig("https://api.example.com/");
+describe("production API rewrite", () => {
+  it("uses the configured HTTPS backend origin", () => {
+    const result = loadProductionRewrites("https://api.example.com/");
 
     expect(result.status).toBe(0);
-    expect(result.stdout.trim()).toBe("config loaded");
+    expect(JSON.parse(result.stdout)).toEqual([
+      {
+        source: "/api/:path*",
+        destination: "https://api.example.com/api/:path*",
+      },
+    ]);
   });
 
   it.each([
@@ -43,7 +48,7 @@ describe("production API configuration", () => {
     ["https://[::1]", /must be an HTTPS backend origin/],
     ["https://api.example.com/backend", /must be an HTTPS backend origin/],
   ])("rejects an invalid production API origin: %s", (apiBaseUrl, errorMessage) => {
-    const result = loadProductionConfig(apiBaseUrl);
+    const result = loadProductionRewrites(apiBaseUrl);
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toMatch(errorMessage);

@@ -358,7 +358,7 @@ export default function SkillGapAnalysisPage({ params }) {
 
               <button
                 onClick={handleApplyAnyway}
-                disabled={applying}
+                disabled={applying || isAdmin}
                 className="w-full sm:w-auto flex-1 px-6 py-4 bg-indigo-600 border-2 border-indigo-600 text-white rounded-2xl font-black text-center hover:bg-indigo-700 transition-all flex items-center justify-center gap-2 disabled:opacity-70"
               >
                 {applying ? "Submitting..." : "Apply Anyway"}{" "}

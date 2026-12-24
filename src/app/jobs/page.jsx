@@ -188,6 +188,7 @@ export default function JobsPage() {
   const [showRecruiterModal, setShowRecruiterModal] = useState(false);
 
   const isRecruiter = role === "recruiter";
+const isAdmin = role === "admin";
 
   /* ── Fit Map ──────────────────────────────────── */
   const [fitJob, setFitJob] = useState(null);
@@ -379,6 +380,12 @@ export default function JobsPage() {
     // Recruiters cannot apply to jobs
     if (isRecruiter) {
       setShowRecruiterModal(true);
+      return;
+    }
+
+    // Admins cannot apply to jobs
+    if (isAdmin) {
+      setError("Admins cannot apply for jobs");
       return;
     }
 
