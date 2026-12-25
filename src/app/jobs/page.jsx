@@ -188,7 +188,8 @@ export default function JobsPage() {
   const [showRecruiterModal, setShowRecruiterModal] = useState(false);
 
   const isRecruiter = role === "recruiter";
-const isAdmin = role === "admin";
+  const isAdmin = role === "admin";
+  const isCandidate = role === "candidate";
 
   /* ── Fit Map ──────────────────────────────────── */
   const [fitJob, setFitJob] = useState(null);
@@ -388,6 +389,10 @@ const isAdmin = role === "admin";
       setError("Admins cannot apply for jobs");
       return;
     }
+    if (!isCandidate) {
+      setError("Only candidate accounts can apply for jobs");
+      return;
+    }
 
     try {
       // Check verification first
@@ -405,7 +410,7 @@ const isAdmin = role === "admin";
       }
     } catch (err) {
       console.error("Verification check failed:", err);
-      router.push(`/skill-gap-analysis/${job._id}`); // fallback
+      setError("Could not verify application eligibility. Please retry.");
     }
   };
 
@@ -820,7 +825,7 @@ const isAdmin = role === "admin";
                           {/* Fit score, application status, and save controls */}
                           <div className="col-start-2 row-start-1 flex shrink-0 flex-col items-center justify-center gap-1.5 md:col-start-3 md:row-span-2 md:flex-row md:gap-2">
                             {isAuthenticated &&
-                              (isRecruiter ? (
+                              (!isCandidate ? (
                                 <button
                                   type="button"
                                   disabled
@@ -929,7 +934,7 @@ const isAdmin = role === "admin";
       />
 
       {/* Fit Map Modal */}
-      {fitJob && isAuthenticated && (
+      {fitJob && isAuthenticated && role === "candidate" && (
         <FitMapModal
           job={fitJob}
           uid={user?.uid}

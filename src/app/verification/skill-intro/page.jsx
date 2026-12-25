@@ -86,8 +86,9 @@ export default function SkillIntroPage() {
               {[
                 "You receive a ✔ Verified Skill Badge on your profile",
                 "Your result is saved — valid for 180 days",
-                "You move to the Communication Verification test",
-                "After both tests pass, you can apply to any job",
+                "You can take the optional Communication Verification test",
+                "After passing this test, you can apply to any job",
+                "Communication verification is optional and adds a separate profile badge",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3 text-sm text-emerald-800">
                   <span className="mt-0.5 w-5 h-5 bg-emerald-100 rounded-full flex items-center justify-center shrink-0 text-emerald-600 font-black text-xs">✓</span>

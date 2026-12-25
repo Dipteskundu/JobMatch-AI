@@ -23,6 +23,7 @@ export default function SkillGapAnalysisPage({ params }) {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const router = useRouter();
   const apiBase = API_BASE;
+  const isCandidate = user?.role === "candidate";
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -76,27 +77,34 @@ export default function SkillGapAnalysisPage({ params }) {
       router.push("/signin");
       return;
     }
+    if (!isCandidate) {
+      router.replace("/jobs");
+      return;
+    }
     if (!jobId) {
       setError("Missing job id.");
       setLoading(false);
       return;
     }
     fetchAnalysis();
-  }, [authLoading, fetchAnalysis, isAuthenticated, jobId, router]);
+  }, [authLoading, fetchAnalysis, isAuthenticated, isCandidate, jobId, router]);
 
   const handleApplyAnyway = async () => {
+    if (!isCandidate) {
+      setError("Only candidate accounts can apply for jobs");
+      return;
+    }
+
     try {
       if (!user?.uid) return;
       setApplying(true);
       const res = await api.post(`/api/jobs/${jobId}/apply`, {
-        uid: user.uid,
-        email: user.email,
         jobTitle: jobTitle,
         company: company,
         location: "", // we don't have location here but it's optional
       });
       const data = res.data;
-      if (res.ok && data.success) {
+      if (res.status === 201 && data.success) {
         router.push("/applications");
       } else {
         alert(data.message || "Application failed. Please try again.");
@@ -358,10 +366,10 @@ export default function SkillGapAnalysisPage({ params }) {
 
               <button
                 onClick={handleApplyAnyway}
-                disabled={applying || isAdmin}
+                disabled={applying || !isCandidate}
                 className="w-full sm:w-auto flex-1 px-6 py-4 bg-indigo-600 border-2 border-indigo-600 text-white rounded-2xl font-black text-center hover:bg-indigo-700 transition-all flex items-center justify-center gap-2 disabled:opacity-70"
               >
-                {applying ? "Submitting..." : "Apply Anyway"}{" "}
+                {applying ? "Submitting..." : "Submit Application"}{" "}
                 <ArrowRight className="w-5 h-5" />
               </button>
             </div>

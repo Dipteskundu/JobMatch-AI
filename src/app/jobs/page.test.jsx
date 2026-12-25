@@ -10,16 +10,17 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { user, push } = vi.hoisted(() => ({
+const { user, push, auth } = vi.hoisted(() => ({
   user: { uid: "candidate-1", email: "candidate@example.com" },
   push: vi.fn(),
+  auth: { role: "candidate" },
 }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
 }));
 vi.mock("../lib/AuthContext", () => ({
-  useAuth: () => ({ user, role: "candidate", isAuthenticated: true }),
+  useAuth: () => ({ user, role: auth.role, isAuthenticated: true }),
 }));
 vi.mock("../lib/apiClient", () => ({
   default: { get: vi.fn(), post: vi.fn() },
@@ -55,6 +56,7 @@ const job = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.role = "candidate";
   api.get.mockImplementation((path) => {
     if (path === "/api/jobs") {
       return Promise.resolve({ data: { data: [job] } });
@@ -144,5 +146,17 @@ describe("JobsPage fit score action", () => {
       jobTitle.compareDocumentPosition(mobilePromo) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("does not expose fit scores to admins", async () => {
+    auth.role = "admin";
+    render(<JobsPage />);
+
+    expect(await screen.findByRole("button", { name: "Check Fit" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /profile match/i })).not.toBeInTheDocument();
+    expect(api.get).not.toHaveBeenCalledWith(
+      "/api/jobs/job-1/fit",
+      expect.anything(),
+    );
   });
 });

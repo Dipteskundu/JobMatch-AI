@@ -1,21 +1,24 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+const { push, auth } = vi.hoisted(() => ({
+  push: vi.fn(),
+  auth: {
+    user: { uid: "candidate-1", role: "candidate" },
+    role: "candidate",
+    isAuthenticated: true,
+    loading: false,
+  },
+}));
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "job-1" }),
   useRouter: () => ({ push }),
 }));
 vi.mock("../../lib/AuthContext", () => ({
-  useAuth: () => ({
-    user: { uid: "candidate-1" },
-    role: "candidate",
-    isAuthenticated: true,
-    loading: false,
-  }),
+  useAuth: () => auth,
 }));
 vi.mock("../../lib/apiClient", () => ({
   default: { get: vi.fn(), post: vi.fn() },
@@ -40,6 +43,8 @@ const job = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.user = { uid: "candidate-1", role: "candidate" };
+  auth.role = "candidate";
   api.get.mockResolvedValue({ data: { data: job } });
 });
 
@@ -74,5 +79,26 @@ describe("JobDetailsPage actions", () => {
       requiredSkills.compareDocumentPosition(applyButtons[0]) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("disables job applications for admins", async () => {
+    auth.user = { uid: "admin-1", role: "admin" };
+    auth.role = "admin";
+    render(<JobDetailsPage />);
+
+    const applyButton = await screen.findByRole("button", { name: "Candidates Only" });
+    expect(applyButton).toBeDisabled();
+    fireEvent.click(applyButton);
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the pre-apply check cannot be reached", async () => {
+    api.post.mockRejectedValueOnce(new Error("network unavailable"));
+    render(<JobDetailsPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Apply Now" }));
+
+    expect(await screen.findByText("Could not verify application eligibility. Please retry.")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalledWith("/skill-gap-analysis/job-1");
   });
 });

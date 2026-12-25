@@ -76,6 +76,15 @@ export default function JobDetailsPage() {
   const handleApply = async () => {
     if (!isAuthenticated) { router.push("/signin"); return; }
     if (isRecruiter) { setShowRecruiterModal(true); return; }
+    if (isAdmin) {
+      setError("Admins cannot apply for jobs");
+      return;
+    }
+    if (role !== "candidate") {
+      setError("Only candidate accounts can apply for jobs");
+      return;
+    }
+
     try {
       const res = await api.post(`/api/jobs/${id}/pre-apply-check`, { uid: user.uid });
       const data = res.data;
@@ -87,7 +96,7 @@ export default function JobDetailsPage() {
         setError(data.message || "Cannot apply at this time.");
       }
     } catch {
-      router.push(`/skill-gap-analysis/${id}`);
+      setError("Could not verify application eligibility. Please retry.");
     }
   };
 
@@ -360,14 +369,14 @@ export default function JobDetailsPage() {
                     </p>
                     <button
                       onClick={handleApply}
-                      disabled={isJobClosed || isRecruiter}
+                      disabled={isJobClosed || isRecruiter || isAdmin || role !== "candidate"}
                       className={`w-full py-3 rounded-xl font-bold text-sm transition-colors ${
-                        isJobClosed || isRecruiter
+                        isJobClosed || isRecruiter || isAdmin || role !== "candidate"
                           ? "bg-slate-200 text-slate-400 cursor-not-allowed"
                           : "bg-white text-indigo-700 hover:bg-indigo-50 btn-press"
                       }`}
                     >
-                      {isRecruiter ? "Candidates Only" : !isJobApproved ? "Pending Approval" : isJobClosed ? "Applications Closed" : "Apply Now"}
+                      {isRecruiter || isAdmin || role !== "candidate" ? "Candidates Only" : !isJobApproved ? "Pending Approval" : isJobClosed ? "Applications Closed" : "Apply Now"}
                     </button>
                   </div>
                 </div>

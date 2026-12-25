@@ -45,7 +45,7 @@ export default function CommunicationIntroPage() {
           </h1>
           <p className="text-slate-500 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
             You have passed the Skill Verification. 🎉 <br />
-            One final step — verify your professional communication readiness before applying.
+            An optional step to verify your professional communication readiness and earn a separate profile badge.
           </p>
         </div>
 
@@ -79,9 +79,9 @@ export default function CommunicationIntroPage() {
             </h2>
             <ul className="space-y-3">
               {[
-                "You cannot complete your job application",
-                "Recruiters will not know your communication readiness",
-                "Your profile will not receive the Communication Verified badge",
+                "You will not receive a Communication Verified badge",
+                "Recruiters will not see a communication verification result",
+                "You can still apply after passing Skill Verification",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3 text-sm text-amber-800">
                   <span className="mt-0.5 w-5 h-5 bg-amber-100 rounded-full flex items-center justify-center shrink-0 text-amber-600 font-black text-xs">✕</span>
@@ -98,9 +98,9 @@ export default function CommunicationIntroPage() {
             </h2>
             <ul className="space-y-3">
               {[
-                "Your communication readiness will be permanently recorded",
+                "Your communication readiness will be recorded on your profile",
                 "You receive a ✔ Communication Verified badge on your profile",
-                "You can now apply to any job on JobMatch AI",
+                "Your Communication Verified badge will appear on your profile",
                 "Valid for 180 days before re-verification is needed",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3 text-sm text-emerald-800">
