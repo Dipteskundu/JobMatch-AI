@@ -174,7 +174,7 @@ export default function JobsPage() {
   const [appliedJobIds, setAppliedJobIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [infoMessage, setInfoMessage] = useState("");
+  const [applyModal, setApplyModal] = useState({ open: false, type: "success", message: "" });
 
   /* ── Filters (only active when authenticated) ─── */
   const [searchTerm, setSearchTerm] = useState("");
@@ -400,13 +400,20 @@ export default function JobsPage() {
       const data = res.data;
 
       if (data.allowed) {
-        // Verified: proceed to Skill Gap Analysis page
-        router.push(`/skill-gap-analysis/${job._id}`);
-      } else if (data.redirectTo) {
-        // Not verified: go to intro page
-        router.push(data.redirectTo);
+        try {
+          await api.post(`/api/jobs/${job._id}/apply`, {
+            uid: user.uid,
+            jobTitle: job.title,
+            company: job.company,
+            location: job.location,
+          });
+          setApplyModal({ open: true, type: "success", message: "Your application has been submitted successfully." });
+        } catch (applyErr) {
+          console.error("Apply failed:", applyErr);
+          setError("Could not submit application. Please retry.");
+        }
       } else {
-        setError(data.message || "Cannot apply at this time.");
+        setApplyModal({ open: true, type: "unverified", message: data.message || "Please complete the skill test before applying." });
       }
     } catch (err) {
       console.error("Verification check failed:", err);
@@ -718,10 +725,21 @@ export default function JobsPage() {
                   )}
                 </div>
 
-                {/* Info / success toast */}
-                {infoMessage && (
-                  <div className="mb-5 flex items-center gap-2 px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-700 font-medium animate-fade-in">
-                    {infoMessage}
+                {/* Apply result modal */}
+                {applyModal.open && (
+                  <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md">
+                    <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl p-6 text-center">
+                      <h2 className="text-xl font-black text-slate-900 dark:text-white mb-2">
+                        {applyModal.type === "success" ? "Application Successful" : "Skill Test Required"}
+                      </h2>
+                      <p className="text-slate-500 dark:text-slate-300 mb-4">{applyModal.message}</p>
+                      {applyModal.type === "success" ? (
+                        <a href="/applications" className="inline-block px-4 py-2 bg-slate-900 text-white rounded-xl font-bold">Track Application</a>
+                      ) : (
+                        <a href="/skill-test" className="inline-block px-4 py-2 bg-slate-900 text-white rounded-xl font-bold">Go to Skill Test</a>
+                      )}
+                      <button onClick={() => setApplyModal({ open: false, type: "success", message: "" })} className="ml-3 px-4 py-2 border border-slate-200 rounded-xl font-bold text-slate-500">Back</button>
+                    </div>
                   </div>
                 )}
 
