@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { use } from "react";
 import { useAuth } from "../../lib/AuthContext";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
@@ -18,7 +19,8 @@ import {
 } from "lucide-react";
 
 export default function SkillGapAnalysisPage({ params }) {
-  const jobId = params?.jobId;
+  const resolvedParams = use(params);
+  const jobId = resolvedParams?.jobId;
 
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const router = useRouter();

@@ -152,7 +152,7 @@ npm run dev
 Frontend defaults to: `http://localhost:3000`
 
 Required env (see `JobMatch-AI/.env.example`):
-- `NEXT_PUBLIC_API_BASE_URL` (defaults to `http://localhost:5001` locally; required in production and set to the backend Vercel project's origin)
+- `NEXT_PUBLIC_API_BASE_URL` (defaults to `http://localhost:5001` locally; required in production and set to the backend API origin, currently `https://jobmatch-ai-server-dg4x.onrender.com`)
 - `NEXT_PUBLIC_FIREBASE_*`
 - (Optional) `NEXT_PUBLIC_IMGBB_API_KEY`
 
@@ -194,7 +194,7 @@ This repo is designed to deploy **frontend** and **backend** as **two separate V
 
 ### 2) Deploy the frontend
 1. Import this `JobMatch-AI` Git repository as a separate Vercel project. Its repository root is the project root.
-2. Before deploying, set `NEXT_PUBLIC_API_BASE_URL` to the backend HTTPS origin (for example, `https://<backend-project>.vercel.app`) in Production and the Preview environments that should use the API. Do not append `/api` or a trailing slash; the browser sends `/api/*` requests directly to this origin. The backend must allow the frontend domain through CORS. The production build intentionally fails if this value is missing or invalid.
+2. Before deploying, set `NEXT_PUBLIC_API_BASE_URL` to the backend HTTPS origin (`https://jobmatch-ai-server-dg4x.onrender.com` for the current Render deployment) in Production and the Preview environments that should use the API. Do not append `/api` or a trailing slash; the browser sends `/api/*` requests directly to this origin. The backend must allow the frontend domain through CORS. The production build intentionally fails if this value is missing or invalid.
 3. Configure the `NEXT_PUBLIC_FIREBASE_*` values for the Firebase project and add the Vercel frontend domains to Firebase Authentication's authorized domains. Set `NEXT_PUBLIC_IMGBB_API_KEY` only if profile-image uploads use ImgBB.
 4. Build with `npm run build` and leave the Next.js output directory unset. Redeploy after changing build-time environment values.
 
