@@ -156,6 +156,35 @@ html.dark .border-rose-100 { border-color: rgba(251, 113, 133, 0.32) !important;
 /* Hover borders read as a bright flash against dark surfaces — soften them. */
 html.dark .hover\:border-indigo-200:hover { border-color: rgba(129, 140, 248, 0.35) !important; }
 
+/* The application toggle controls these dialogs; OS color preference does not. */
+.application-themed-modal {
+  color-scheme: light;
+}
+html.dark .application-themed-modal {
+  color-scheme: dark;
+}
+
+/* The Apply CTA sits on an indigo gradient, so keep its white surface readable
+   in both themes and make its hover state clear without relying on dark:. */
+.theme-page .job-apply-button:not(:disabled) {
+  background-color: #ffffff;
+  color: #4338ca;
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.theme-page .job-apply-button:not(:disabled):hover {
+  background-color: #e0e7ff;
+  color: #3730a3;
+  box-shadow: 0 10px 20px -8px rgba(15, 23, 42, 0.38);
+  transform: translateY(-2px);
+}
+.theme-page .job-apply-button:not(:disabled):active {
+  transform: translateY(0) scale(0.99);
+}
+.theme-page .job-apply-button:not(:disabled):focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 3px;
+}
+
 html.dark .glass {
   background: rgba(15, 23, 42, 0.45);
   border: 1px solid rgba(148, 163, 184, 0.18);
