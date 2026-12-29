@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, X, Github, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../lib/AuthContext";
-import { googleSignIn, googleSignInErrorMessage } from "../../lib/firebase";
+import { socialSignIn, socialSignInErrorMessage } from "../../lib/firebase";
 import { postLoginPath } from "../../lib/redirect";
 import { FaLinkedin } from "react-icons/fa6";
 import {
@@ -19,8 +19,7 @@ import {
  * Shared auth layout, Pixelcot-style: pastel gradient page, one big rounded
  * card — form on the left, animated orbit illustration on the right. Both
  * pages pass heading + panel copy; children render between the heading and
- * the shared "Or login with" row. Google runs the real Firebase sign-in flow;
- * other social buttons toast "coming soon".
+ * the shared "Or login with" row. Google and GitHub use Firebase sign-in.
  */
 
 // Official multicolor Google "G", shared by the social row and the orbit chip.
@@ -118,10 +117,10 @@ export default function AuthShell({
   children,
 }) {
   const router = useRouter();
-  const { loginWithGoogle } = useAuth();
+  const { loginWithFirebase } = useAuth();
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
-  const [googleLoading, setGoogleLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState(null);
 
   // Back to wherever the user came from; direct URL entry falls back to home.
   const goBack = () => {
@@ -134,34 +133,26 @@ export default function AuthShell({
 
   useEffect(() => () => clearTimeout(toastTimerRef.current), []);
 
-  // Social providers aren't wired to the backend yet — honest feedback only.
-  const comingSoon = (name) => {
-    setToast(`${name} sign-in is coming soon.`);
-    clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(null), 3000);
-  };
-
-  // Google sign-in: open the Firebase popup, verify the ID token on the
-  // backend (which creates or links the user and issues a JWT session), then
-  // redirect the user back to the page they came from.
-  const handleGoogle = async () => {
-    setGoogleLoading(true);
+  // Social provider sign-in uses Firebase, then the regular app session API.
+  const handleSocialSignIn = async (providerName) => {
+    setSocialLoading(providerName);
     try {
-      const { idToken } = await googleSignIn();
-      const result = await loginWithGoogle(idToken);
+      const { idToken } = await socialSignIn(providerName);
+      const result = await loginWithFirebase(idToken);
       if (!result.success) {
-        setToast(result.message || "Google sign-in failed.");
+        setToast(result.message || "Social sign-in failed.");
         return;
       }
       sessionStorage.setItem("showWelcome", "1");
       router.push(postLoginPath());
     } catch (err) {
-      setToast(googleSignInErrorMessage(err));
+      setToast(socialSignInErrorMessage(err, providerName));
     } finally {
-      setGoogleLoading(false);
+      setSocialLoading(null);
     }
   };
 
+  // Render the shared login and registration layout.
   return (
     // overflow-x-clip: safety net so decorative glows can never create a
     // horizontal scrollbar; `clip` keeps vertical scrolling intact.
@@ -222,17 +213,19 @@ export default function AuthShell({
                       <button
                         key={name}
                         type="button"
-                        onClick={() => handleGoogle()}
+                        onClick={() => handleSocialSignIn("google")}
                         title="Google sign-in"
+                        disabled={Boolean(socialLoading)}
+                        aria-label="Sign in with Google"
                         className={`h-12 rounded-xl border border-slate-200 bg-white flex items-center justify-center hover:bg-slate-50 hover:border-indigo-200 transition-all active:scale-[0.97] ${
-                          googleLoading
+                          socialLoading === "google"
                             ? "opacity-50 cursor-not-allowed"
                             : "hover:bg-indigo-50 hover:border-indigo-200 transition-all active:scale-[0.97]"
                         }`}
                       >
                         {svg}
                         <span className="sr-only">Google</span>
-                        {googleLoading && (
+                        {socialLoading === "google" && (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                         )}
                       </button>
@@ -242,12 +235,17 @@ export default function AuthShell({
                     <button
                       key={name}
                       type="button"
-                      onClick={() => comingSoon(name)}
-                      title={`${name} sign-in — coming soon`}
-                      className="h-12 rounded-xl border border-slate-200 bg-white flex items-center justify-center hover:bg-slate-50 hover:border-indigo-200 transition-all active:scale-[0.97]"
+                      onClick={() => handleSocialSignIn("github")}
+                      disabled={Boolean(socialLoading)}
+                      title="GitHub sign-in"
+                      aria-label="Sign in with GitHub"
+                      className="h-12 rounded-xl border border-slate-200 bg-white flex items-center justify-center hover:bg-indigo-50 hover:border-indigo-200 transition-all active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {svg}
                       <span className="sr-only">{name}</span>
+                      {socialLoading === "github" && (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      )}
                     </button>
                   );
                 })}
@@ -338,7 +336,7 @@ export default function AuthShell({
         </Link>
       </div>
 
-      {/* Social "coming soon" toast */}
+      {/* Social sign-in feedback */}
       {toast && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[350] w-[calc(100%-2rem)] max-w-sm">
           <div

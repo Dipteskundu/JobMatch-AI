@@ -25,7 +25,7 @@ const inputClass =
   "w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl text-base text-slate-900 placeholder:text-slate-400 outline-none transition-all focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300 focus:bg-white";
 
 export default function SignInPage() {
-  const { login } = useAuth();
+  const { login, requestPasswordReset } = useAuth();
   const [mounted, setMounted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
@@ -51,6 +51,10 @@ export default function SignInPage() {
 
   // Forgot Password States
   const [showResetModal, setShowResetModal] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+  const [resetError, setResetError] = useState("");
 
   const router = useRouter();
 
@@ -61,9 +65,12 @@ export default function SignInPage() {
   useEffect(() => {
     if (failedAttempts < 3) return;
     if (showResetModal) return;
+    setResetEmail(email);
+    setResetSent(false);
+    setResetError("");
     setShowResetModal(true);
     setFailedAttempts(0);
-  }, [failedAttempts, showResetModal]);
+  }, [email, failedAttempts, showResetModal]);
 
   useEffect(() => {
     return () => {
@@ -107,6 +114,29 @@ export default function SignInPage() {
       showToast("Failed to sign in");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const openResetModal = () => {
+    setResetEmail(email);
+    setResetSent(false);
+    setResetError("");
+    setShowResetModal(true);
+  };
+
+  const handlePasswordReset = async (event) => {
+    event.preventDefault();
+    setResetError("");
+    setResetLoading(true);
+    try {
+      const result = await requestPasswordReset(resetEmail);
+      if (!result.success) {
+        setResetError(result.message);
+        return;
+      }
+      setResetSent(true);
+    } finally {
+      setResetLoading(false);
     }
   };
 
@@ -244,7 +274,7 @@ export default function SignInPage() {
             </label>
             <button
               type="button"
-              onClick={() => setShowResetModal(true)}
+              onClick={openResetModal}
               className="text-sm font-semibold text-indigo-600 hover:underline underline-offset-4"
             >
               Forgot password?
@@ -348,7 +378,12 @@ export default function SignInPage() {
 
       {/* ── Forgot Password Modal ── */}
       {showResetModal && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-password-title"
+        >
           <div
             className="animate-fade-in absolute inset-0 bg-slate-900/70 backdrop-blur-sm"
             onClick={() => setShowResetModal(false)}
@@ -366,28 +401,53 @@ export default function SignInPage() {
               <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center mb-4">
                 <Lock className="w-6 h-6 text-indigo-600" aria-hidden="true" />
               </div>
-              <h3 className="text-xl font-black text-slate-900 mb-1">
+              <h3 id="reset-password-title" className="text-xl font-black text-slate-900 mb-1">
                 Reset password
               </h3>
               <p className="text-slate-500 text-sm leading-relaxed">
-                Password reset links aren&apos;t available yet. Email{" "}
-                <a
-                  href="mailto:support@jobmatch.ai"
-                  className="font-semibold text-indigo-600 hover:underline"
-                >
-                  support@jobmatch.ai
-                </a>{" "}
-                and we&apos;ll help you regain access.
+                Enter your account email and Firebase will send a password reset link.
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowResetModal(false)}
-              className="w-full py-3.5 bg-indigo-600 text-white rounded-2xl font-bold text-sm hover:bg-indigo-700 active:scale-95 transition-all"
-            >
-              Close
-            </button>
+            {resetSent ? (
+              <div className="space-y-5">
+                <p className="rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status" aria-live="polite">
+                  If an account exists for this email, a reset link is on the way. Check your inbox and spam folder.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowResetModal(false)}
+                  className="w-full py-3.5 bg-indigo-600 text-white rounded-2xl font-bold text-sm hover:bg-indigo-700 active:scale-95 transition-all"
+                >
+                  Back to sign in
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handlePasswordReset} className="space-y-4">
+                <div>
+                  <label htmlFor="reset-email" className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Email address
+                  </label>
+                  <input
+                    id="reset-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={resetEmail}
+                    onChange={(event) => setResetEmail(event.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                {resetError && <p className="text-sm text-red-600" role="alert">{resetError}</p>}
+                <button
+                  type="submit"
+                  disabled={resetLoading}
+                  className="w-full py-3.5 bg-indigo-600 text-white rounded-2xl font-bold text-sm hover:bg-indigo-700 active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {resetLoading ? "Sending reset link..." : "Send reset link"}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}

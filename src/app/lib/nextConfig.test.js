@@ -27,17 +27,12 @@ function loadProductionRewrites(apiBaseUrl) {
   });
 }
 
-describe("production API rewrite", () => {
-  it("uses the configured HTTPS backend origin", () => {
+describe("production API configuration", () => {
+  it("accepts a configured HTTPS backend origin without adding a rewrite", () => {
     const result = loadProductionRewrites("https://api.example.com/");
 
     expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual([
-      {
-        source: "/api/:path*",
-        destination: "https://api.example.com/api/:path*",
-      },
-    ]);
+    expect(JSON.parse(result.stdout)).toEqual([]);
   });
 
   it.each([

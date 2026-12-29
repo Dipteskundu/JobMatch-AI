@@ -188,7 +188,7 @@ This repo is designed to deploy **frontend** and **backend** as **two separate V
 
 ### 1) Deploy the backend
 1. Import the `JobMatch-AI-Server` Git repository as its own Vercel project. Its repository root is the project root; do not select a nested `JobMatch-AI-Server` directory.
-2. Set `MONGODB_URI` and a strong `JWT_SECRET` in Vercel. Add `MONGO_DB_NAME` if not using the default, and configure `GEMINI_API_KEY`, `FIREBASE_API_KEY`, and `FIREBASE_WEB_CLIENT_ID` only when using the features that need them. Resume extraction does not use any AI API.
+2. Set `MONGODB_URI` and a strong `JWT_SECRET` in Vercel. Add `MONGO_DB_NAME` if not using the default, and configure `GEMINI_API_KEY`, `NEXT_PUBLIC_FIREBASE_API_KEY`, and `NEXT_PUBLIC_FIREBASE_PROJECT_ID` only when using the features that need them. Resume extraction does not use any AI API.
 3. Keep the default Next.js/output settings unset for this backend. Its `vercel.json` routes requests to the Express handler at `/api/index`.
 4. Resume uploads support text-based PDF, DOCX, and TXT files up to 4 MiB. Scanned PDFs and legacy DOC files are not supported. The backend parses resume text locally without an AI API; test both resume features after deployment.
 

@@ -19,7 +19,8 @@ import {
 } from "lucide-react";
 
 export default function SkillGapAnalysisPage({ params }) {
-  const resolvedParams = use(params);
+  const resolvedParams =
+    params && typeof params.then === "function" ? use(params) : params;
   const jobId = resolvedParams?.jobId;
 
   const { user, isAuthenticated, loading: authLoading } = useAuth();

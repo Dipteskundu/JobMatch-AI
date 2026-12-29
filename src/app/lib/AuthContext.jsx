@@ -2,6 +2,13 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import api from "./apiClient";
+import {
+  emailAuthErrorMessage,
+  firebaseSignOut,
+  passwordSignIn,
+  passwordSignUp,
+  requestPasswordReset as requestFirebasePasswordReset,
+} from "./firebase";
 
 const AuthContext = createContext(null);
 const TOKEN_KEY = "jwt_token";
@@ -39,31 +46,23 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     try {
-      const res = await api.post("/api/auth/login", { email, password });
-      if (!res.data?.success || !res.data.token) {
-        return { success: false, message: res.data?.message || "Login failed" };
-      }
-      localStorage.setItem(TOKEN_KEY, res.data.token);
-      if (res.data.refreshToken) localStorage.setItem(REFRESH_KEY, res.data.refreshToken);
-      setUser(res.data.user);
-      return { success: true, user: res.data.user };
+      const credential = await passwordSignIn(email, password);
+      return await loginWithFirebase(credential.idToken);
     } catch (err) {
       return {
         success: false,
-        message: err?.response?.data?.message || "Cannot reach the server. Please try again.",
+        message: emailAuthErrorMessage(err),
       };
     }
   };
 
-  // Google sign-in: the frontend gets a Firebase ID token via the Google
-  // account popup (see lib/firebase.js) and the backend verifies it, links or
-  // creates the user (new Google users always get the "candidate" role), and
-  // issues the same JWT session as email login.
-  const loginWithGoogle = async (idToken) => {
+  // Firebase verifies the selected social provider; the API then validates
+  // the Firebase ID token and issues the same app session as email login.
+  const loginWithFirebase = async (idToken, profile = null) => {
     try {
-      const res = await api.post("/api/auth/google", { idToken, role: "candidate" });
+      const res = await api.post("/api/auth/firebase", { idToken, profile });
       if (!res.data?.success || !res.data.token) {
-        return { success: false, message: res.data?.message || "Google login failed" };
+        return { success: false, message: res.data?.message || "Social sign-in failed" };
       }
       localStorage.setItem(TOKEN_KEY, res.data.token);
       if (res.data.refreshToken) localStorage.setItem(REFRESH_KEY, res.data.refreshToken);
@@ -79,19 +78,36 @@ export function AuthProvider({ children }) {
 
   const register = async (email, password, role = "candidate", displayName = "", nationalId = "", businessLicense = "") => {
     try {
-      const res = await api.post("/api/auth/register", { email, password, role, displayName, nationalId, businessLicense });
-      if (!res.data?.success || !res.data.token) {
-        return { success: false, message: res.data?.message || "Registration failed" };
+      let credential;
+      try {
+        credential = await passwordSignUp(email, password, displayName);
+      } catch (err) {
+        // If Firebase account creation succeeded but profile sync failed, let
+        // a retry sign in and finish creating the app profile.
+        if (err?.code !== "auth/email-already-in-use") throw err;
+        credential = await passwordSignIn(email, password);
       }
-      localStorage.setItem(TOKEN_KEY, res.data.token);
-      if (res.data.refreshToken) localStorage.setItem(REFRESH_KEY, res.data.refreshToken);
-      setUser(res.data.user);
-      return { success: true, user: res.data.user };
+      return await loginWithFirebase(credential.idToken, {
+        role,
+        displayName,
+        nationalId,
+        businessLicense,
+      });
     } catch (err) {
       return {
         success: false,
-        message: err?.response?.data?.message || "Cannot reach the server. Please try again.",
+        message: emailAuthErrorMessage(err, "sign-up"),
       };
+    }
+  };
+
+  const requestPasswordReset = async (email) => {
+    try {
+      await requestFirebasePasswordReset(email);
+      return { success: true };
+    } catch (err) {
+      if (err?.code === "auth/user-not-found") return { success: true };
+      return { success: false, message: emailAuthErrorMessage(err, "reset") };
     }
   };
 
@@ -104,6 +120,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(REFRESH_KEY);
     setUser(null);
+    await firebaseSignOut().catch(() => {});
   };
 
   const value = {
@@ -115,9 +132,10 @@ export function AuthProvider({ children }) {
     // Kept for pages that wait on auth before fetching.
     firebaseReady: true,
     login,
-    loginWithGoogle,
+    loginWithFirebase,
     logout,
     register,
+    requestPasswordReset,
     refreshUser,
   };
 

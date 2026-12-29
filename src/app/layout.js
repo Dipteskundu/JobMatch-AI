@@ -2,6 +2,7 @@ import "./globals.css";
 import LiveVisuals from "./components/LiveVisuals/LiveVisuals";
 import Chatbot from "./components/Chatbot/Chatbot";
 import Providers from "./Providers";
+import BackendWarmup from "./components/BackendWarmup";
 
 export const metadata = {
   title: "JobMatch AI - Premium AI-Powered Job Matching Platform",
@@ -22,6 +23,7 @@ export default function RootLayout({ children }) {
       </head>
       <body className="antialiased">
         <Providers>
+          <BackendWarmup />
           <LiveVisuals />
           {children}
           <Chatbot />

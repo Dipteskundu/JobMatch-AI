@@ -97,6 +97,7 @@ describe("JobDetailsPage actions", () => {
     render(<JobDetailsPage />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Apply Now" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, apply" }));
 
     expect(await screen.findByText("Could not verify application eligibility. Please retry.")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalledWith("/skill-gap-analysis/job-1");
